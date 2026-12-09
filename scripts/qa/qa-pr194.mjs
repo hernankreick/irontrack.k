@@ -8,6 +8,7 @@
 // localStorage REAL no se lee ni se pisa, 0 pedidos externos salvo fuentes), el bundle de la demo sin Supabase, y los flujos del PR con los
 // componentes reales: 82,5 -> 82.5; scroll vertical/diagonal NO registra y el horizontal sí; Ajustes/Perfil/Historial abren y cierran (Escape y
 // fondo); fallo de red / respuesta nula / vacía NO muestran éxito y no persisten; éxito persiste; doble toque en Guardar = 1 sola creación.
+// Además (demo/descanso-proximo.html, WorkoutScreen real): el «Próximo:» del descanso indica la serie que sigue durante un día completo.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -78,6 +79,7 @@ async function main() {
     const prod = path.join(os.tmpdir(), "irontrack-pr194-prod-" + Date.now()); build(prod, "production");
     const prodHasDemo = fs.existsSync(path.join(prod, DEMO)) || fs.readdirSync(path.join(prod, "assets")).some((f) => f.endsWith(".js") && /qaPr194|Demo QA · PR #194/.test(fs.readFileSync(path.join(prod, "assets", f), "utf8")));
     ok(!prodHasDemo, "Production contiene la demo QA (HTML o codigo)");
+    ok(!fs.existsSync(path.join(prod, "demo/descanso-proximo.html")), "Production contiene la demo del descanso (demo/descanso-proximo.html)");
     console.log("Production sin demo:", !prodHasDemo);
   }
   if (!fs.existsSync(path.join(dist, DEMO))) throw new Error("El build no contiene " + DEMO + " (debe ser Preview)");
@@ -447,6 +449,64 @@ async function main() {
       await ctx.close();
     }
   }
+  // ── «Próximo:» del temporizador de descanso (demo/descanso-proximo.html: WorkoutScreen REAL, datos ficticios) ──
+  // Recorre un dia completo (entrada en calor, series por semana, rango de reps, ejercicio por tiempo) y comprueba el texto tras cada serie.
+  for (const colorScheme of ["dark", "light"]) {
+    for (const width of o.widths) {
+      const id = o.browser + ":" + colorScheme + "@" + width + ":descanso";
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme });
+      const externos = [];
+      await ctx.route("**/*", (route) => {
+        const u = new URL(route.request().url());
+        if (u.hostname === "127.0.0.1" && String(u.port) === String(port)) return route.continue();
+        externos.push(route.request().method() + " " + u.hostname);
+        return route.abort();
+      });
+      const page = await ctx.newPage();
+      const errores = [];
+      page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
+      await page.goto("http://127.0.0.1:" + port + "/demo/descanso-proximo.html", { waitUntil: "load" });
+      const flow = {};
+      const semanas = width === 390 ? [0, 1] : [0];
+      for (const sem of semanas) {
+        await page.getByRole("button", { name: sem === 0 ? /Semana 1/ : /Semana 2/ }).click();
+        await page.getByRole("button", { name: "Empezar entrenamiento" }).click();
+        const nSq = sem === 0 ? 4 : 5;
+        const esperados = ["Movilidad de cadera · serie 2 de 2", "Sentadilla con barra · serie 1 de " + nSq];
+        for (let k = 2; k <= nSq; k++) esperados.push("Sentadilla con barra · serie " + k + " de " + nSq);
+        esperados.push("Peso muerto rumano · serie 1 de 3", "Peso muerto rumano · serie 2 de 3", "Peso muerto rumano · serie 3 de 3",
+          "Plancha · serie 1 de 3", "Plancha · serie 2 de 3", "Plancha · serie 3 de 3", "");
+        const obtenidos = [];
+        for (let i = 0; i < esperados.length; i++) {
+          const reg = page.getByRole("button", { name: /registrar/i }).first();
+          await reg.waitFor({ timeout: 5000 });
+          await page.waitForTimeout(900);                       // confirmacion «LISTO» (800 ms) de la guarda real
+          await reg.click();
+          const saltar = page.getByRole("button", { name: /saltar descanso/i });
+          await saltar.waitFor({ timeout: 4000 });
+          await page.waitForTimeout(400);
+          const t = await page.evaluate(() => { const e = [...document.querySelectorAll("div")].find((d) => /^Próximo:/.test(d.textContent || "") && d.querySelector("strong")); return e ? e.querySelector("strong").textContent : ""; });
+          obtenidos.push(t);
+          if (i === 2 && sem === 0) await page.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + "_serie2.png") });
+          if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) flow["sinOverflow_s" + (sem + 1)] = false;
+          await saltar.click();
+          await saltar.waitFor({ state: "detached", timeout: 4000 });
+        }
+        flow["proximoCorrecto_s" + (sem + 1)] = JSON.stringify(obtenidos) === JSON.stringify(esperados);
+        if (!flow["proximoCorrecto_s" + (sem + 1)]) console.log("detalle descanso (" + id + "):", JSON.stringify(obtenidos));
+        if (flow["sinOverflow_s" + (sem + 1)] === undefined) flow["sinOverflow_s" + (sem + 1)] = true;
+        // Salida por la flecha real de la pantalla (confirmacion) para la siguiente semana.
+        if (sem !== semanas[semanas.length - 1]) await page.goto("http://127.0.0.1:" + port + "/demo/descanso-proximo.html", { waitUntil: "load" });
+      }
+      Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
+      ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
+      const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
+      ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
+      resultados.push({ id, flow, externos: [...new Set(externos)], errores });
+      await ctx.close();
+    }
+  }
+
   await browser.close(); server.close();
   fs.writeFileSync(path.join(o.out, "summary.json"), JSON.stringify({ navegador: o.browser, resultados, failures, omitidas }, null, 2));
   for (const r of resultados) console.log(r.id, Object.entries(r.flow).map(([k, v]) => (v ? "ok " : "FALLA ") + k).join(" | "), "| externos(fuentes):", r.externos.length, "| red demo:", r.intentosDeRedDeLaDemo);

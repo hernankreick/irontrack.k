@@ -27,6 +27,7 @@ import { FINALIZE_FAILURE, createFinalizeGuard, finalizeStudentSession } from '.
 import { ubicarEjercicioEnDia } from '../lib/serieIdentidad.js';
 import { proyectarPayloadSesion, identidadRemotaDesdeEntorno } from '../lib/identidadRemota.js';
 import { cerrarSesionActiva, claveDiaDeSesion, fechaDeSesion } from '../lib/workoutSessionDate.js';
+import { proximaSerieTrasDescanso, textoProximaSerie } from '../lib/restProximo.js';
 
 export function WorkoutScreen(props) {
   const {
@@ -86,13 +87,15 @@ export function WorkoutScreen(props) {
   // D7.1: solo las series del ciclo vigente cuentan para el entrenamiento de hoy (tras un reinicio el mismo dia, las del ciclo
   // anterior no completan ejercicios ni habilitan «Finalizar»).
   const cicloVigente = readCicloActual(activeR && activeR.datos);
-  const exerciseStatus = getWorkoutExerciseStatus({
+  // Estado de un ejercicio (ya resuelto para la semana) con la misma fecha, semana y ciclo: lo usan la barra «SET x de N» y el «Próximo:» del descanso.
+  const estadoDelEjercicio = (ex) => getWorkoutExerciseStatus({
     exercise: ex,
     progress: progress,
     date: hoy,
     currentWeek: semanaMostrada,
     ciclo: cicloVigente,
   });
+  const exerciseStatus = estadoDelEjercicio(ex);
   const setsHoy = exerciseStatus.setsToday;
   const totalSets = exerciseStatus.totalSets;
   const setsRestantes = exerciseStatus.remainingSets;
@@ -107,7 +110,18 @@ export function WorkoutScreen(props) {
 
   const nextEx   = exercises[activeExIdx + 1];
   const nextInfo = nextEx ? allEx.find(e => e.id === nextEx.id) : null;
-  const nextDisplayName = nextEx ? resolveExerciseTitle(nextInfo || null, nextEx, es) : "";
+
+  // «Próximo:» del descanso: la serie que realmente sigue (mismo ejercicio si le quedan series; si no, el siguiente con series pendientes),
+  // con el mismo estado y la misma prescripcion de la semana que la barra «SET x de N». Antes: siempre exercises[activeExIdx + 1].
+  const proxSerie = proximaSerieTrasDescanso({
+    exercises: exercises,
+    activeExIdx: activeExIdx,
+    estadoDe: (e) => estadoDelEjercicio(resolveExerciseForWeek(e, semanaMostrada)),
+  });
+  const proxSerieEx = proxSerie ? exercises[proxSerie.exIdx] : null;
+  const restNextLabel = proxSerieEx
+    ? textoProximaSerie(proxSerie, resolveExerciseTitle((allEx || []).find(e => e.id === proxSerieEx.id) || null, proxSerieEx, es), es)
+    : "";
 
   const [, setRestTick] = React.useState(0);
   React.useEffect(() => {
@@ -382,7 +396,7 @@ export function WorkoutScreen(props) {
         active={!!timer}
         remainingSeconds={restRemaining}
         totalSeconds={timer?.total || 0}
-        nextLabel={nextEx ? nextDisplayName : ""}
+        nextLabel={restNextLabel}
         es={es}
         green={green}
         border2={border2}
