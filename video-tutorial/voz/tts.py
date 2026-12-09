@@ -19,7 +19,7 @@ ROOT = os.path.dirname(HERE)
 
 
 def escenas():
-    js = "import('" + os.path.join(ROOT, "guion", "guion.mjs") + "').then(m=>console.log(JSON.stringify(m.ESCENAS)))"
+    js = "import('" + os.path.join(ROOT, "guion", "guion.mjs") + "').then(m=>console.log(JSON.stringify(m.ESCENAS.concat(m.CIERRE?[{...m.CIERRE,n:m.ESCENAS.length}]:[]))))"
     return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
 
 

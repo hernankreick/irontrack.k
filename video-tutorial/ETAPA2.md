@@ -1,9 +1,27 @@
-# Videotutorial del alumno · Etapa 2 (preproducción) · revisión 2
+# Videotutorial del alumno · Etapa 2 (preproducción) · revisión 3
 
 Estado: **esperando la aprobación audiovisual del dueño y la resolución del problema del PDF** antes de la etapa 3. El video completo **no** se produjo.
 No se modificó la app, Supabase ni Vercel. No hubo merge ni PR.
 
-## Cambios de la revisión 2 (pedidos por el dueño)
+## Cambios de la revisión 3 (devolución de la prueba de 25 s, 8,5/10)
+
+| # | Pedido | Qué se hizo |
+|---|---|---|
+| 1 | Mantener diseño, colores, logo, toques y numeración | Sin cambios de línea estética |
+| 2 | Mostrar cómo modificar el peso con los controles reales | La app precarga el último peso (58 kg en los datos ficticios) y se ajusta con **dos toques reales de «+»** (1 kg por toque) hasta 60. Lo verifica `validar.mjs` |
+| 3 | Mantener 7 repeticiones con 8 indicadas | Igual |
+| 4 | No incentivar «Saltar descanso» | Nueva narración: «Descansá el tiempo que indicó tu entrenador: el descanso también es entrenamiento. Saltar descanso, solo si tu entrenador te lo indica.» El botón se **señala sin tocarlo** y el temporizador corre completo (acelerado y rotulado) |
+| 5 | Confirmación, «Sets de hoy» y avance | Primer plano de «Serie guardada ✓» mientras dura el aviso real (~2 s). Al terminar la pausa, anillos en «Sets de hoy ✓ 60kg × 7» y «SET 2 de 4» |
+| 6 | «Próximo: Peso muerto rumano» | **Inconsistencia real de la app**: muestra el siguiente ejercicio aunque falten 3 series del actual. Documentada en [`PENDIENTES-UI.md`](PENDIENTES-UI.md) #8 (con causa en el código) y verificada en `validar.mjs`. No se tocó la app |
+| 7 | Nitidez / 512 × 910 | El archivo que se genera y se publica es **1080×1920 real** (H.264 High 4.0). 512×910 es la **vista previa comprimida** del chat. La página de revisión sirve el archivo original, byte a byte (mismo tamaño). Prueba: `cuadro-1080x1920-sin-comprimir.png`, un cuadro sin comprimir de la prueba |
+| 8 | Subtítulos | Más cortos, como máximo 2 líneas por página, a 50 px, sobre una franja oscura propia |
+| 9 | Daniela descartada; guion rioplatense | Voz ald; el guion conserva el voseo («tocá», «descansá», «ajustalo»). Para un acento rioplatense real: grabación propia con `guion/NARRACION.md` |
+| 10 | Apertura y cierre | Apertura animada con el isotipo real (`public/isotipo-onboarding.png`), la marca y «Tutorial para alumnos». Cierre aparte con isotipo, «¡A entrenar!», la marca y «¿Dudas? Escribile a tu entrenador por el chat.» |
+
+La prueba ahora dura **51 s**: apertura, pasos 6 a 9 y cierre. Supera los 20–30 s porque incluye el ajuste de peso, la pausa completa y la apertura y el cierre que pediste revisar.
+Video completo estimado: **119,8 s**. Se acortaron frases y algunas duraciones mínimas para no pasar de 120 s.
+
+## Cambios de la revisión 2
 
 - **Voz:** daniela **descartada** por la licencia. La voz pasa a ser **ald (es_MX)**, con licencia verificada (§3). Hay un guion aparte para grabar la voz en persona: [`guion/NARRACION.md`](guion/NARRACION.md).
 - **Nitidez de los zooms:** la captura de video ahora sigue a la cámara. Cada cuadro captura solo la zona que se ve, a la escala exacta de salida, así que los zooms son 1:1 en lugar de una captura ×2 ampliada hasta ×3,3.
@@ -23,53 +41,56 @@ Entregables, visibles en el iPhone sin iniciar sesión en IronTrack, en [`entreg
 |---|---|
 | `hoja-contactos-1.jpg`, `hoja-contactos-2.jpg` | Hoja de contactos numerada: escenas 0–6 y 7–13, con rótulo, tiempo y subtítulo |
 | `escenas/escena-00.jpg` … `escena-13.jpg` | Cada escena a 1080×1920, tal como se verá |
-| `prueba-registro-descanso.mp4` | Prueba de 25 s: repeticiones → «Registrar set» → «Serie guardada ✓» → descanso (acelerado) → «Sets de hoy» |
-| `muestra-voz-ald-es_MX.mp4` | Muestra de voz ald, 20 s |
-| `validacion.json` | `validar.mjs`: 34/34 |
+| `prueba-registro-descanso.mp4` | Prueba de 51 s a 1080×1920: apertura → peso con «+» → 7 repeticiones → «Serie guardada ✓» → descanso completo → «Sets de hoy» y serie 2 → cierre |
+| `cuadro-1080x1920-sin-comprimir.png` | Un cuadro de la prueba sin comprimir, para comprobar la resolución real |
+| `muestra-voz-ald-es_MX.mp4` | Muestra de voz ald con el guion nuevo, 16 s |
+| `validacion.json` | `validar.mjs`: 38/38 |
 
 ---
 
 ## 1. Storyboard
 
-Duración total: **1:58.7** (118,7 s). Anillo azul = botón o dato resaltado; círculo blanco = toque.
+Duración total: **1:59.8** (119.8 s, con apertura y cierre). Anillo azul = botón o dato resaltado; círculo blanco = toque.
 
-| # | Tiempo | Rótulo | En pantalla (interfaz real, datos ficticios) | Cámara |
-|---|---|---|---|---|
-| 0 | 0:00.0–0:04.6 | IronTrack · Tutorial | Placa de apertura | Fija |
-| 1 | 0:04.6–0:10.1 | Paso 1 · Entrar | Email y contraseña de demo, INGRESAR, «Ver rutina completa» | Campos y botón; luego completa |
-| 2 | 0:10.1–0:17.1 | Paso 2 · Semana y día | «Esta semana · 1 de 3 días completados · Semana 2/4» y «Hoy toca · Día 2» | Cada tarjeta |
-| 3 | 0:17.1–0:28.1 | Paso 3 · Qué te pide tu entrenador | Toque en Día 2; fila del ejercicio; **primer plano de «4×8 · 60kg · 1m30s»** | Fila, luego la línea indicada |
-| 4 | 0:28.1–0:34.6 | Paso 4 · Notas del entrenador | Nota del ejercicio y nota general | Nota; general a todo el ancho |
-| 5 | 0:34.6–0:39.6 | Paso 5 · Video del ejercicio | ▶ → reproductor con **clip de demostración propio** (rotulado) | Botón; reproductor |
-| 6 | 0:39.6–0:55.3 | Paso 6 · Lo que hiciste de verdad | EMPEZAR; **primer plano de lo indicado**; campo PESO con el último peso (57,5) → se escribe 60 | Indicación; indicación + PESO; PESO |
-| 7 | 0:55.3–1:02.3 | Paso 7 · Repeticiones hechas | Se toca «7» (la indicación era 8) | Repeticiones |
-| 8 | 1:02.3–1:10.3 | Paso 8 · Confirmar la serie | REGISTRAR SET 1 → «Serie guardada ✓» | Botón; aviso |
-| 9 | 1:10.3–1:20.3 | Paso 9 · Descanso | Cuenta regresiva real **acelerada y rotulada**, «Saltar descanso», «Sets de hoy · ✓ 60kg × 7» | Temporizador; lista |
-| 10 | 1:20.3–1:29.3 | Paso 10 · Terminar | Series restantes (acelerado, rotulado), FINALIZAR ENTRENAMIENTO, resumen | Botón; resumen |
-| 11 | 1:29.3–1:37.9 | Paso 11 · Tu progreso | «2 de 3 días completados», Día 2 ✓; «Último: 60kg × 7», «🏆 PR» | Tarjeta; día |
-| 12 | 1:37.9–1:48.9 | Paso 12 · Rutina en PDF | «Descargar rutina» → rutina para imprimir; placa de texto iPhone/Android | **Se vuelve a capturar tras corregir el PDF** |
-| 13 | 1:48.9–1:58.7 | Paso 13 · ¿Te equivocaste? | Chat con el entrenador → «¡A entrenar!» | Panel del chat |
+| # | Tiempo | Rótulo | En pantalla |
+|---|---|---|---|
+| 0 | 0:00.0–0:05.0 | IronTrack · Tutorial | Apertura: isotipo real de IronTrack, marca, «Tutorial para alumnos» |
+| 1 | 0:05.0–0:10.5 | Paso 1 · Entrar | Email y contraseña de demo, INGRESAR, «Ver rutina completa» |
+| 2 | 0:10.5–0:17.4 | Paso 2 · Semana y día | «Esta semana · 1 de 3 días · Semana 2/4» y «Hoy toca · Día 2» |
+| 3 | 0:17.4–0:27.5 | Paso 3 · Qué te pide tu entrenador | Toque en Día 2; primer plano de «4×8 · 60kg · 1m30s» |
+| 4 | 0:27.5–0:33.9 | Paso 4 · Notas del entrenador | Nota del ejercicio y nota general (a todo el ancho) |
+| 5 | 0:33.9–0:38.5 | Paso 5 · Video del ejercicio | ▶ → clip de demostración propio (rotulado) |
+| 6 | 0:38.5–0:52.7 | Paso 6 · Lo que hiciste de verdad | EMPEZAR; primer plano de lo indicado; PESO precargado 58 (último) → dos toques reales de «+» → 60 |
+| 7 | 0:52.7–0:59.7 | Paso 7 · Repeticiones hechas | Se toca «7» (pedían 8) |
+| 8 | 0:59.7–1:06.7 | Paso 8 · Confirmar la serie | REGISTRAR SET 1 → primer plano de «Serie guardada ✓» mientras dura |
+| 9 | 1:06.7–1:21.8 | Paso 9 · Descanso | Descanso completo (acelerado y rotulado); «Saltar descanso» señalado sin tocarlo; al terminar, «Sets de hoy ✓ 60kg × 7» y «SET 2 de 4» |
+| 10 | 1:21.8–1:29.8 | Paso 10 · Terminar | Series restantes (acelerado), FINALIZAR ENTRENAMIENTO, resumen |
+| 11 | 1:29.8–1:38.5 | Paso 11 · Tu progreso | «2 de 3 días completados», Día 2 ✓; «Último», «🏆 PR» |
+| 12 | 1:38.5–1:48.7 | Paso 12 · Rutina en PDF | «Descargar rutina» → rutina para imprimir; placa iPhone/Android (se recaptura tras el fix del PDF) |
+| 13 | 1:48.7–1:57.2 | Paso 13 · ¿Te equivocaste? | Chat con el entrenador |
+| 14 | 1:57.2–1:59.8 | Cierre | Isotipo, «¡A entrenar!», marca, «¿Dudas? Escribile a tu entrenador por el chat.» |
 
 ## 2. Guion
 
-Fuente única: `guion/guion.mjs`. Versión para grabar en persona, con tiempos máximos por escena: [`guion/NARRACION.md`](guion/NARRACION.md). 237 palabras.
+Fuente única: `guion/guion.mjs`. Para grabar en persona: [`guion/NARRACION.md`](guion/NARRACION.md). Subtítulos: ≤ 2 líneas por página, sobre franja oscura propia, debajo de la app.
 
 | # | Narración | Subtítulo |
 |---|---|---|
-| 0 | ¡Hola! En dos minutos te muestro cómo entrenar con IronTrack. | (igual) |
-| 1 | Entrá con tu correo y la contraseña que te dio tu entrenador. | Entrá con tu correo (email) y la contraseña que te dio tu entrenador. |
-| 2 | Arriba, ves la semana activa, cuántos días completaste, y qué día te toca hoy. | (igual, sin comas de pausa) |
-| 3 | Tocá el día para ver los ejercicios. Cuatro por ocho son cuatro series de ocho repeticiones. Al lado, el peso indicado y la pausa. | Tocá el día para ver los ejercicios. 4×8 = 4 series de 8 repeticiones. Al lado: el peso indicado y la pausa. |
-| 4 | Leé las notas de tu entrenador: la general arriba, y la de cada ejercicio, debajo. | (igual) |
+| 0 | ¡Hola, hola! En dos minutos te muestro cómo entrenar con IronTrack. | ¡Hola! En 2 minutos te muestro cómo entrenar con IronTrack. |
+| 1 | Entrá con tu correo y la contraseña que te dio tu entrenador. | Entrá con tu email y la contraseña que te dio tu entrenador. |
+| 2 | Arriba, ves la semana activa, cuántos días completaste, y qué día te toca hoy. | Arriba: la semana activa, los días completados y el día de hoy. |
+| 3 | Tocá el día para ver los ejercicios. Cuatro por ocho son cuatro series de ocho repeticiones. Al lado, el peso y la pausa. | Tocá el día. 4×8 = 4 series de 8 repeticiones. Al lado, el peso y la pausa. |
+| 4 | Leé las notas de tu entrenador: la general arriba, y la de cada ejercicio, debajo. | Leé las notas: la general arriba y la de cada ejercicio, debajo. |
 | 5 | Con este botón ves el video del ejercicio. | (igual) |
-| 6 | Tocá el botón Empezar. En la parte de arriba, lo que te pidió tu entrenador. Abajo, lo que hiciste de verdad. La app sugiere tu último peso: si usaste otro, escribilo. | Arriba: lo que te pidió tu entrenador. Abajo: lo que hiciste. La app sugiere tu último peso: si usaste otro, escribilo. |
-| 7 | Después marcá las repeticiones que hiciste. Si te pedían ocho y llegaste a siete, elegí siete. | Marcá las repeticiones que hiciste. Si te pedían 8 y llegaste a 7, elegí 7. |
-| 8 | Revisá los datos y tocá Registrar set. El aviso Serie guardada confirma que quedó registrada. | Revisá y tocá «Registrar set». El aviso «Serie guardada ✓» confirma que quedó registrada. |
-| 9 | Empieza el descanso indicado. Si estás listo antes, tocá Saltar descanso. Tu serie queda tildada en Sets de hoy. | Empieza el descanso indicado. ¿Listo antes? «Saltar descanso». Tu serie queda tildada en «Sets de hoy». |
-| 10 | Repetí en cada serie. Al terminar, tocá Finalizar entrenamiento, y mirá tu resumen. | Repetí en cada serie. Al terminar, tocá «Finalizar entrenamiento» y mirá tu resumen. |
-| 11 | El día queda completo y la semana suma tu avance. En cada ejercicio ves tu última marca y tu récord. | (igual) |
-| 12 | Tocá Descargar rutina: se abre lista para imprimir. En iPhone, compartila o guardala en Archivos; en Android, elegí Guardar como PDF. | Tocá «Descargar rutina»: se abre lista para imprimir. iPhone: compartila o guardala en Archivos. Android: «Guardar como PDF». |
-| 13 | Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat. ¡A entrenar! | (igual) |
+| 6 | Tocá el botón Empezar. En la parte de arriba, lo que te pidió tu entrenador. Abajo, el peso de tu última vez: si hoy usaste otro, ajustalo con más o menos, un kilo por toque. | Arriba: lo indicado. Abajo: tu último peso. ¿Hoy usaste otro? Ajustalo con + o −, 1 kg por toque. |
+| 7 | Después marcá las repeticiones que hiciste. Si te pedían ocho y llegaste a siete, elegí siete. | Marcá las repeticiones hechas: si eran 8 y llegaste a 7, elegí 7. |
+| 8 | Tocá Registrar set, y esperá el aviso Serie guardada: confirma que quedó registrada. | Tocá «Registrar set» y esperá el aviso «Serie guardada ✓». |
+| 9 | Descansá el tiempo que indicó tu entrenador: el descanso también es entrenamiento. Saltar descanso, solo si tu entrenador te lo indica. Después, tu serie queda en Sets de hoy, y pasás a la serie dos. | Descansá lo que indicó tu entrenador: el descanso también es entrenamiento. «Saltar descanso», solo si tu entrenador lo indica. Tu serie queda en «Sets de hoy» y pasás a la serie 2. |
+| 10 | Repetí en cada serie. Al terminar, tocá Finalizar entrenamiento, y mirá tu resumen. | Repetí en cada serie. Al final, «Finalizar entrenamiento» y mirá tu resumen. |
+| 11 | El día queda completo y la semana suma tu avance. En cada ejercicio ves tu última marca y tu récord. | El día queda completo. En cada ejercicio ves tu última marca y tu récord. |
+| 12 | Tocá Descargar rutina: se abre para imprimir. En iPhone, compartila o guardala en Archivos; en Android, elegí Guardar como PDF. | «Descargar rutina» la abre para imprimir. iPhone: Compartir o Archivos. Android: «Guardar como PDF». |
+| 13 | Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat. | Una serie registrada no se edita. Si te equivocaste, avisale a tu entrenador por el chat. |
+| 14 | Y ahora sí: ¡a entrenar! | (sin subtítulo) |
 
 ## 3. Voz
 
@@ -96,13 +117,13 @@ Conclusión: no hay restricciones conocidas para el uso comercial del audio gene
 ## 4. Validación técnica
 
 ### Aprobadas
-- **Backend simulado fiel** (`validar.mjs`, **34/34**, vuelto a correr en esta revisión):
+- **Backend simulado fiel** (`validar.mjs`, **38/38** en la revisión 3; se agregaron: peso precargado 58, «+» dos veces → 60, «Próximo» real del descanso y serie 2 de 4 al terminar la pausa sin saltarla):
   - **Acceso:** contraseña incorrecta rechazada y demo aceptada.
   - **Registro:** «Serie guardada ✓», fila en `progreso` con la semana guardada, sin cola local; id duplicado → 409/23505.
   - **Persistencia y cierre:** la serie persiste tras recargar; 7 series y la sesión quedan con semana 2 / día 2; el plan pasa a «2 de 3».
   - **Contraste:** si el servidor devuelve `[]` o 503, la app avisa «pendiente de sincronizar» y deja la serie en la cola `it_pq:*`.
 - **Aislamiento** en todas las corridas: 0 conexiones externas, 0 errores de página o consola, 0 peticiones no soportadas.
-- **Archivos:** H.264 High nivel 4.0, yuv420p, 1080×1920, 30 fps, AAC-LC 48 kHz, `faststart`, −16 LUFS. La prueba dura 25,0 s y pesa 3,6 MB (apta para WhatsApp).
+- **Archivos:** H.264 High nivel 4.0, yuv420p, 1080×1920, 30 fps, AAC-LC 48 kHz, `faststart`, −16 LUFS. La prueba dura 51,0 s y pesa 6,8 MB (apta para WhatsApp).
 - **Nitidez:** la ventana del video se compone a 1:1 (cada cuadro se captura a la escala de salida). La cadencia de captura es de ~14,5 cuadros/s; el movimiento de cámara se calcula a 30 cuadros/s.
 - **Push:** `27efb85` y `a29ecca` están en `claude/inspiring-edison-u6gq9h`.
   - Vercel creó un despliegue para ese commit de la rama (estado «Deployment has completed»).

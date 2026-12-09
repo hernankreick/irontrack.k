@@ -13,7 +13,7 @@ Diseño (1080×1920): fondo de marca #0B1220, banda superior con logotipo y rót
 zooms suaves (cámara con aceleración y frenado) y zona de subtítulos inferior. Fuentes: Inter (sistema) y Barlow Condensed
 (convertida desde @fontsource a TTF en VT_TOOLS/ttf).
 """
-import argparse, bisect, json, math, os, subprocess, sys, textwrap
+import argparse, bisect, json, math, os, subprocess, sys, textwrap, wave
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,7 +38,7 @@ def font(kind, size):
 
 
 def escenas_guion():
-    js = "import('" + os.path.join(ROOT, "guion", "guion.mjs") + "').then(m=>console.log(JSON.stringify(m.ESCENAS)))"
+    js = "import('" + os.path.join(ROOT, "guion", "guion.mjs") + "').then(m=>console.log(JSON.stringify(m.ESCENAS.concat(m.CIERRE?[{...m.CIERRE,n:m.ESCENAS.length,chip:null}]:[]))))"
     return {e["id"]: e for e in json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)}
 
 
@@ -110,10 +110,11 @@ def ventana(im, app, cam, org=(0.0, 0.0, DSF)):
 
 
 def subtitulo(im, texto):
+    """Subtítulo de ≤ 2 líneas sobre una franja propia (debajo de la ventana de la app: nunca tapa la interfaz)."""
     if not texto:
         return
     d = ImageDraw.Draw(im)
-    f = font("Bold", 48)
+    f = font("Bold", 50)
     palabras, lineas, cur = texto.split(), [], ""
     for p in palabras:
         t = (cur + " " + p).strip()
@@ -122,10 +123,16 @@ def subtitulo(im, texto):
         else:
             cur = t
     lineas.append(cur)
-    lh = 62
-    y = 1662 + max(0, (3 - len(lineas))) * lh / 2
-    for ln in lineas[:3]:
-        d.text((W / 2 + 2, y + 3), ln, font=f, fill=(0, 0, 0), anchor="ma")
+    lineas = lineas[:3]
+    lh = 64
+    alto = len(lineas) * lh
+    y0 = WIN[3] + 22 + (H - WIN[3] - 22 - alto) / 2 - 10
+    ancho = max(d.textlength(ln, font=f) for ln in lineas)
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(capa).rounded_rectangle(((W - ancho) / 2 - 28, y0 - 14, (W + ancho) / 2 + 28, y0 + alto + 8), radius=22, fill=(5, 10, 22, 190))
+    im.paste(capa, (0, 0), capa)
+    y = y0
+    for ln in lineas:
         d.text((W / 2, y), ln, font=f, fill=WHITE, anchor="ma")
         y += lh
 
@@ -136,7 +143,7 @@ def paginas_sub(texto, dur):
     partes = [p.strip() for p in re.split(r"(?<=[.!?])\s+", texto) if p.strip()]
     pags, cur = [], ""
     for p in partes:
-        if len(cur) + len(p) + 1 > 105 and cur:
+        if len(cur) + len(p) + 1 > 62 and cur:  # ≤ 2 líneas a 50 px
             pags.append(cur); cur = p
         else:
             cur = (cur + " " + p).strip()
@@ -157,20 +164,53 @@ def rotulo(im, texto, y=WIN[1] + 24):
     d.text((x1 - tw / 2 - 20, y + 26), texto, font=f, fill=(17, 24, 39), anchor="mm")
 
 
-def placa_intro(im, k=1.0):
-    d = ImageDraw.Draw(im)
-    icon = Image.open(os.path.join(REPO, "public", "icon-512x512.png")).convert("RGBA")
-    sz = int(300 * (0.85 + 0.15 * k))
-    icon = icon.resize((sz, sz), Image.LANCZOS)
-    m = Image.new("L", (sz, sz), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, sz - 1, sz - 1), radius=sz // 5, fill=255)
-    im.paste(icon, ((W - sz) // 2, 560 - sz // 2), m)
-    f = font("brand", 150)
-    tw = d.textlength("IRON TRACK", font=f)
-    x = (W - tw) / 2
-    d.text((x, 760), "IRON", font=f, fill=WHITE)
-    d.text((x + d.textlength("IRON ", font=f), 760), "TRACK", font=f, fill=BLUE_L)
-    d.text((W / 2, 960), "Tutorial para alumnos", font=font("SemiBold", 52), fill=(191, 219, 254), anchor="ma")
-    d.text((W / 2, 1040), "Cómo entrenar con la app paso a paso", font=font("Medium", 38), fill=MUTED, anchor="ma")
+_ISO = None
+
+
+def isotipo(sz):
+    global _ISO
+    if _ISO is None:
+        _ISO = Image.open(os.path.join(REPO, "public", "isotipo-onboarding.png")).convert("RGBA")
+    return _ISO.resize((sz, sz), Image.LANCZOS)
+
+
+def _alpha(img, a):
+    if a >= 1:
+        return img
+    r = img.copy(); r.putalpha(r.getchannel("A").point(lambda v: int(v * max(0.0, a))))
+    return r
+
+
+def placa_intro(im, t=10.0):
+    """Apertura (~4 s): el isotipo real de IronTrack entra con escala suave, luego la marca y el título."""
+    k = ease(t / 0.9)
+    sz = int(420 * (0.82 + 0.18 * k))
+    im.paste(_alpha(isotipo(sz), k), ((W - sz) // 2, 600 - sz // 2), _alpha(isotipo(sz), k))
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(capa)
+    a2 = ease((t - 0.5) / 0.7)
+    f = font("brand", 150); tw = d.textlength("IRON TRACK", font=f); x = (W - tw) / 2; y = 860 + 30 * (1 - a2)
+    d.text((x, y), "IRON", font=f, fill=WHITE + (int(255 * a2),))
+    d.text((x + d.textlength("IRON ", font=f), y), "TRACK", font=f, fill=BLUE_L + (int(255 * a2),))
+    a3 = ease((t - 1.0) / 0.7)
+    d.text((W / 2, 1060), "Tutorial para alumnos", font=font("SemiBold", 56), fill=(191, 219, 254, int(255 * a3)), anchor="ma")
+    d.text((W / 2, 1140), "Cómo registrar tu entrenamiento", font=font("Medium", 40), fill=MUTED + (int(255 * a3),), anchor="ma")
+    im.paste(capa, (0, 0), capa)
+
+
+def placa_cierre(im, t=10.0):
+    """Cierre (~3 s): isotipo, «¡A entrenar!» y a quién recurrir."""
+    k = ease(t / 0.7)
+    sz = int(340 * (0.9 + 0.1 * k))
+    im.paste(_alpha(isotipo(sz), k), ((W - sz) // 2, 640 - sz // 2), _alpha(isotipo(sz), k))
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(capa)
+    a2 = ease((t - 0.3) / 0.6)
+    d.text((W / 2, 880), "¡A entrenar!", font=font("ExtraBold", 96), fill=WHITE + (int(255 * a2),), anchor="ma")
+    f = font("brand", 84); tw = d.textlength("IRON TRACK", font=f); x = (W - tw) / 2
+    d.text((x, 1030), "IRON", font=f, fill=WHITE + (int(255 * a2),))
+    d.text((x + d.textlength("IRON ", font=f), 1030), "TRACK", font=f, fill=BLUE_L + (int(255 * a2),))
+    a3 = ease((t - 0.8) / 0.6)
+    d.text((W / 2, 1190), "¿Dudas? Escribile a tu entrenador por el chat.", font=font("Medium", 40), fill=MUTED + (int(255 * a3),), anchor="ma")
+    im.paste(capa, (0, 0), capa)
 
 
 def placa_pdf(im):
@@ -208,27 +248,36 @@ def camara(cams, t):
 
 
 # ------------------------------------------------------------------ modos
+def ventanas_evento(evs, nombre):
+    """Pares (inicio, fin) de los eventos «<nombre>:inicio» / «<nombre>:fin» (puede haber varios por escena)."""
+    out, ini = [], None
+    for e in evs:
+        if e["name"] == nombre + ":inicio":
+            ini = e["t"]
+        elif e["name"] == nombre + ":fin" and ini is not None:
+            out.append((ini, e["t"])); ini = None
+    if ini is not None:
+        out.append((ini, 1e9))
+    return out
+
+
 def cuadro(esc_meta, guion, app, t, sub=True, dur=None, org=(0.0, 0.0, DSF)):
     im = fondo()
     gid = guion[esc_meta["id"]]
-    banda(im, gid["chip"])
     if esc_meta["id"] == "intro":
-        placa_intro(im, ease(t / 0.8))
+        banda(im, None); placa_intro(im, t)
+    elif esc_meta["id"] == "cierre":
+        banda(im, None); placa_cierre(im, t)
     else:
+        banda(im, gid["chip"])
         ventana(im, app, camara(esc_meta["cams"], t), org)
-        evs = {e["name"]: e["t"] for e in esc_meta.get("events", [])}
-        if "acelerado:inicio" in evs and evs["acelerado:inicio"] <= t <= evs.get("acelerado:fin", 1e9) + 0.3:
+        evl = esc_meta.get("events", [])
+        if any(a <= t <= b + 0.3 for nom in ("acelerado", "timelapse") for a, b in ventanas_evento(evl, nom)):
             rotulo(im, "» Acelerado")
-        if "timelapse:inicio" in evs and evs["timelapse:inicio"] <= t <= evs.get("timelapse:fin", 1e9) + 0.3:
-            rotulo(im, "» Acelerado")
+        evs = {e["name"]: e["t"] for e in evl}
         if esc_meta["id"] == "pdf" and "pdf" in evs and t >= evs["pdf"] + 1.0:
             placa_pdf(im)
-    if esc_meta["id"] == "chat" and dur and t > dur - 2.2:
-        # placa de cierre (fundido)
-        fin = fondo(); banda(fin, None); placa_intro(fin, 1.0)
-        ImageDraw.Draw(fin).text((W / 2, 1180), "¡A entrenar!", font=font("ExtraBold", 72), fill=WHITE, anchor="ma")
-        im = Image.blend(im, fin, ease((t - (dur - 2.2)) / 0.6))
-    if sub:
+    if sub and esc_meta["id"] != "intro" and gid.get("sub"):
         pags = paginas_sub(gid["sub"], dur or 8)
         txt = pags[0][1]
         for t0, p in pags:
@@ -256,13 +305,16 @@ def modo_hoja(a):
         tt = (st["t"] + 0.95) if st else D
         if e["id"] == "intro":
             tt = 2.0
-        if e["id"] == "chat":
-            tt = min(tt, D - 2.4)  # cuadro representativo antes del fundido de cierre
         im = cuadro(e, guion, app, tt, dur=D)
         f = os.path.join(a.out, "escena-%02d.png" % e["n"])
         im.save(f)
         tiles.append((e["n"], g["chip"], t_acum, t_acum + D, im))
         t_acum += D
+    if "cierre" in guion:
+        g = guion["cierre"]; D = max(g["seg"], dur.get("cierre", 0) + 0.6)
+        im = cuadro({"id": "cierre"}, guion, None, 2.5, dur=D)
+        im.save(os.path.join(a.out, "escena-%02d.png" % g["n"]))
+        tiles.append((g["n"], "Cierre", t_acum, t_acum + D, im)); t_acum += D
     # hojas de contactos: 7 escenas + 1 ficha por hoja, grilla 4×2
     tw, th, pad, head = 405, 720, 24, 92
     for h, grupo in enumerate([tiles[:7], tiles[7:]]):
@@ -282,12 +334,16 @@ def modo_hoja(a):
             d.text((x + 76, y + 4 + (24 - fs) // 2), chip, font=font("Bold", fs), fill=WHITE)
             d.text((x + 76, y + 36), "%d:%04.1f – %d:%04.1f" % (t0 // 60, t0 % 60, t1 // 60, t1 % 60), font=font("Medium", 22), fill=MUTED)
             sheet.paste(im.resize((tw, th), Image.LANCZOS), (x, y + head - 18))
-        # ficha
+        # ficha (si queda lugar en la grilla)
         c, r = len(grupo) % cols, len(grupo) // cols
+        if len(grupo) >= cols * rows:
+            sheet.save(os.path.join(a.out, "hoja-contactos-%d.png" % (h + 1)))
+            sheet.convert("RGB").save(os.path.join(a.out, "hoja-contactos-%d.jpg" % (h + 1)), quality=90)
+            continue
         x, y = pad + c * (tw + pad), 110 + pad + r * (th + head + pad)
         d.rounded_rectangle((x, y + head - 18, x + tw, y + head - 18 + th), radius=24, fill=(23, 37, 64))
         info = ["Interfaz REAL de IronTrack", "(main 4e4fe0e) con datos", "ficticios y backend", "simulado. Sin login real", "ni producción.", "",
-                "Duración estimada:", "%.0f s (voz %s)" % (t_acum, a.voz_rotulo), "", "Anillos azules = botón", "o dato resaltado.",
+                "Duración estimada:", "%.1f s (voz %s)" % (t_acum, a.voz_rotulo), "", "Anillos azules = botón", "o dato resaltado.",
                 "Círculo blanco = toque."]
         for i, t in enumerate(info):
             d.text((x + 26, y + head + 10 + i * 40), t, font=font("SemiBold", 27), fill=(226, 232, 240))
@@ -321,6 +377,14 @@ def modo_video(a):
         return cache[fn], org
 
     escs = [e for e in meta["escenas"] if not a.escenas or e["n"] in [int(x) for x in a.escenas.split(",")]]
+    if a.cierre and "cierre" in guion:
+        g = guion["cierre"]
+        wc = os.path.join(a.narracion, "cierre.wav")
+        dc = 0.0
+        if os.path.exists(wc):
+            with wave.open(wc) as w:
+                dc = w.getnframes() / w.getframerate()
+        escs.append({"id": "cierre", "n": g["n"], "t0": 0.0, "t1": max(g["seg"], dc + 0.6), "cams": [], "events": []})
     # audio: cada narración empieza 0,3 s después del inicio de su escena
     inicio, t = {}, 0.0
     for e in escs:
@@ -350,7 +414,7 @@ def modo_video(a):
         D = e["t1"] - e["t0"]
         for k in range(int(round(D * FPS))):
             tl = k / FPS
-            app, org = frame_en(e["t0"] + tl)
+            app, org = (None, None) if e["id"] in ("intro", "cierre") else frame_en(e["t0"] + tl)
             im = cuadro(e, guion, app, tl, dur=D, org=org)
             p.stdin.write(im.tobytes()); n += 1
     p.stdin.close(); p.wait()
@@ -383,7 +447,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("modo", choices=["hoja", "video", "voz"])
     ap.add_argument("--captura"); ap.add_argument("--out", required=True); ap.add_argument("--duraciones")
-    ap.add_argument("--narracion"); ap.add_argument("--escenas")
+    ap.add_argument("--narracion"); ap.add_argument("--escenas"); ap.add_argument("--cierre", action="store_true")
     ap.add_argument("--voz-rotulo", dest="voz_rotulo", default="ald, es_MX"); ap.add_argument("--wav"); ap.add_argument("--titulo"); ap.add_argument("--detalle", default=""); ap.add_argument("--texto")
     a = ap.parse_args()
     {"hoja": modo_hoja, "video": modo_video, "voz": modo_voz}[a.modo](a)

@@ -2,7 +2,7 @@
 // Uso: node video-tutorial/guion/narracion-md.mjs <duraciones.json>
 import fs from "node:fs";
 import path from "node:path";
-import { ESCENAS } from "./guion.mjs";
+import { ESCENAS, CIERRE } from "./guion.mjs";
 
 const PANTALLA = {
   intro: "Placa de apertura con el logotipo.",
@@ -18,12 +18,13 @@ const PANTALLA = {
   completar: "Resto de las series (acelerado), FINALIZAR ENTRENAMIENTO, resumen.",
   progreso: "Plan: «2 de 3 días completados», Día 2 ✓.",
   pdf: "Toque en «Descargar rutina»; rutina lista para imprimir; placa iPhone/Android.",
-  chat: "Chat con el entrenador; cierre «¡A entrenar!».",
+  chat: "Chat con el entrenador.",
+  cierre: "Placa de cierre: isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.»",
 };
 const dur = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const f = (x) => Math.floor(x / 60) + ":" + (x % 60).toFixed(1).padStart(4, "0");
 let t = 0, total = 0;
-const filas = ESCENAS.map((e) => {
+const filas = ESCENAS.concat(CIERRE ? [{ ...CIERRE, n: ESCENAS.length }] : []).map((e) => {
   const D = Math.max(e.seg, (dur[e.id] || 0) + 0.6);
   const r = { e, t0: t, D, max: D - 0.5 }; t += D; return r;
 });

@@ -28,15 +28,21 @@ const aislamiento = (esc, app) => {
   check(esc, "sin errores de página", app.state.pageErrors.length === 0, app.state.pageErrors.join(" | "));
   check(esc, "sin peticiones no soportadas por el backend", app.backend.log.unhandled.length === 0, app.backend.log.unhandled.join(" | "));
 };
-async function empezarYRegistrar(page) {
+async function _empezar(page) {
   await page.getByRole("button", { name: /^EMPEZAR$/ }).first().tap();
   await page.getByLabel("Peso en kg").waitFor({ timeout: 8000 });
+  // Controles reales: la app precarga el último peso (58) y «+» suma 1 kg por toque (como en el video).
   const kg = page.getByLabel("Peso en kg");
-  await kg.tap(); await kg.selectText(); await kg.pressSequentially("60");
-  await page.evaluate(() => document.activeElement && document.activeElement.blur());
-  await page.getByRole("button", { name: "7", exact: true }).first().tap();
-  await page.getByRole("button", { name: /REGISTRAR SET 1/ }).tap();
+  const precarga = await kg.inputValue();
+  const mas = page.getByRole("button", { name: "Más 1 kg" });
+  await mas.tap(); await page.waitForTimeout(250); await mas.tap(); await page.waitForTimeout(250);
+  return { precarga, ajustado: await kg.inputValue(), registrar: () => page.getByRole("button", { name: /REGISTRAR SET 1/ }).tap() };
 }
+async function _resto(page, ctl) {
+  await page.getByRole("button", { name: "7", exact: true }).first().tap();
+  await ctl.registrar();
+}
+async function empezarYRegistrar(page) { const ctl = await _empezar(page); await _resto(page, ctl); return ctl; }
 // Cola local real de la app: claves it_pq:* (lib/pendingQueueKeyed.js) y la heredada it_pending_sync.
 const colaLocal = (page) => page.evaluate(() => Object.keys(localStorage)
   .filter((k) => k.startsWith("it_pq:") || (k === "it_pending_sync" && !["[]", ""].includes(localStorage.getItem(k)))));
@@ -74,7 +80,9 @@ const browser = await pw.chromium.launch();
   check(E, "plan: «Semana 2 · Día 2» como día de hoy", await visible(page.getByText(/Semana 2 · Día 2/)));
   check(E, "plan: 1 de 3 días completados", await visible(page.getByText(/1 de 3 días completados/)));
   const antes = be.db.progreso.length;
-  await empezarYRegistrar(page);
+  const ctl = await empezarYRegistrar(page);
+  check(E, "peso precargado = último registrado (58)", Number(ctl.precarga) === 58, ctl.precarga);
+  check(E, "«+» dos veces → 60 kg (1 kg por toque)", Number(ctl.ajustado) === 60, ctl.ajustado);
   check(E, "aviso «Serie guardada ✓»", await visible(page.getByText(/Serie guardada/)));
   check(E, "no aparece «pendiente de sincronizar»", !(await page.getByText(/pendiente de sincronizar/i).count()));
   const nuevas = progresoNuevo(be);
@@ -88,7 +96,13 @@ const browser = await pw.chromium.launch();
   // Duplicado: el mismo id → 409/23505 (como PostgREST).
   const dup = be.handle({ method: "POST", url: "https://mock-sb.invalid/rest/v1/progreso", body: JSON.stringify([r]), headers: { prefer: "return=representation" } });
   check(E, "id duplicado → 409 con código 23505", dup.status === 409 && String(dup.body).includes("23505"), dup.status + " " + String(dup.body).slice(0, 80));
-  await page.getByRole("button", { name: /Saltar descanso/ }).first().tap().catch(() => {});
+  // Comportamiento real documentado (PENDIENTES-UI #8): durante el descanso de la serie 1 de 4, «Próximo:» nombra el
+  // SIGUIENTE EJERCICIO de la lista aunque falten series del actual.
+  const prox = await page.getByText(/^Próximo:/).first().textContent().catch(() => "");
+  check(E, "descanso serie 1/4: «Próximo:» muestra el siguiente ejercicio (inconsistencia documentada)", /Peso muerto rumano/.test(prox), prox);
+  for (let i = 0; i < 60 && await page.getByRole("button", { name: /Saltar descanso/ }).count(); i++) { await page.clock.runFor(2000); await page.waitForTimeout(40); }
+  await app.syncClock();
+  check(E, "al terminar el descanso (sin saltarlo) sigue la serie 2 de 4 del mismo ejercicio", await visible(page.getByText(/SET 2 de 4/i)));
   await page.waitForTimeout(500);
   // Recarga: lo registrado persiste.
   await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1500); await app.syncClock();

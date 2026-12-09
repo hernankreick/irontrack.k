@@ -1,6 +1,6 @@
 # Guion de narración del videotutorial (para grabar en persona)
 
-Generado desde `guion/guion.mjs` (la misma fuente que usan el video y los subtítulos). Duración total: **118.7 s**.
+Generado desde `guion/guion.mjs` (la misma fuente que usan el video y los subtítulos). Duración total: **119.8 s**.
 
 ## Cómo grabar con el iPhone
 
@@ -11,20 +11,21 @@ Generado desde `guion/guion.mjs` (la misma fuente que usan el video y los subtí
 
 | # | Archivo | Empieza | Máximo | Qué se ve | Texto a decir |
 |---|---|---|---|---|---|
-| 0 | `00-intro` | 0:00.0 | 4.1 s | Placa de apertura con el logotipo. | ¡Hola! En dos minutos te muestro cómo entrenar con IronTrack. |
-| 1 | `01-acceso` | 0:04.6 | 5.0 s | Se escriben el email y la contraseña; toque en INGRESAR. | Entrá con tu correo y la contraseña que te dio tu entrenador. |
-| 2 | `02-semana` | 0:10.1 | 6.5 s | Tarjetas «Esta semana» y «Hoy toca». | Arriba, ves la semana activa, cuántos días completaste, y qué día te toca hoy. |
-| 3 | `03-prescripcion` | 0:17.1 | 10.5 s | Toque en Día 2; primer plano de «4×8 · 60kg · 1m30s». | Tocá el día para ver los ejercicios. Cuatro por ocho son cuatro series de ocho repeticiones. Al lado, el peso indicado y la pausa. |
-| 4 | `04-notas` | 0:28.1 | 6.0 s | Nota del ejercicio y nota general del entrenador. | Leé las notas de tu entrenador: la general arriba, y la de cada ejercicio, debajo. |
-| 5 | `05-video` | 0:34.6 | 4.5 s | Toque en ▶; se abre el clip del ejercicio. | Con este botón ves el video del ejercicio. |
-| 6 | `06-peso` | 0:39.6 | 15.2 s | EMPEZAR; arriba lo indicado, abajo el campo PESO (57,5 → se escribe 60). | Tocá el botón Empezar. En la parte de arriba, lo que te pidió tu entrenador. Abajo, lo que hiciste de verdad. La app sugiere tu último peso: si usaste otro, escribilo. |
-| 7 | `07-reps` | 0:55.3 | 6.5 s | Se toca «7» en REPS. | Después marcá las repeticiones que hiciste. Si te pedían ocho y llegaste a siete, elegí siete. |
-| 8 | `08-confirmar` | 1:02.3 | 7.5 s | Toque en REGISTRAR SET 1; aviso «Serie guardada ✓». | Revisá los datos y tocá Registrar set. El aviso Serie guardada confirma que quedó registrada. |
-| 9 | `09-descanso` | 1:10.3 | 9.5 s | Temporizador de descanso (acelerado), «Saltar descanso», «Sets de hoy». | Empieza el descanso indicado. Si estás listo antes, tocá Saltar descanso. Tu serie queda tildada en Sets de hoy. |
-| 10 | `10-completar` | 1:20.3 | 8.5 s | Resto de las series (acelerado), FINALIZAR ENTRENAMIENTO, resumen. | Repetí en cada serie. Al terminar, tocá Finalizar entrenamiento, y mirá tu resumen. |
-| 11 | `11-progreso` | 1:29.3 | 8.1 s | Plan: «2 de 3 días completados», Día 2 ✓. | El día queda completo y la semana suma tu avance. En cada ejercicio ves tu última marca y tu récord. |
-| 12 | `12-pdf` | 1:37.9 | 10.5 s | Toque en «Descargar rutina»; rutina lista para imprimir; placa iPhone/Android. | Tocá Descargar rutina: se abre lista para imprimir. En iPhone, compartila o guardala en Archivos; en Android, elegí Guardar como PDF. |
-| 13 | `13-chat` | 1:48.9 | 9.2 s | Chat con el entrenador; cierre «¡A entrenar!». | Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat. ¡A entrenar! |
+| 0 | `00-intro` | 0:00.0 | 4.5 s | Placa de apertura con el logotipo. | ¡Hola, hola! En dos minutos te muestro cómo entrenar con IronTrack. |
+| 1 | `01-acceso` | 0:05.0 | 5.0 s | Se escriben el email y la contraseña; toque en INGRESAR. | Entrá con tu correo y la contraseña que te dio tu entrenador. |
+| 2 | `02-semana` | 0:10.5 | 6.3 s | Tarjetas «Esta semana» y «Hoy toca». | Arriba, ves la semana activa, cuántos días completaste, y qué día te toca hoy. |
+| 3 | `03-prescripcion` | 0:17.4 | 9.6 s | Toque en Día 2; primer plano de «4×8 · 60kg · 1m30s». | Tocá el día para ver los ejercicios. Cuatro por ocho son cuatro series de ocho repeticiones. Al lado, el peso y la pausa. |
+| 4 | `04-notas` | 0:27.5 | 5.9 s | Nota del ejercicio y nota general del entrenador. | Leé las notas de tu entrenador: la general arriba, y la de cada ejercicio, debajo. |
+| 5 | `05-video` | 0:33.9 | 4.1 s | Toque en ▶; se abre el clip del ejercicio. | Con este botón ves el video del ejercicio. |
+| 6 | `06-peso` | 0:38.5 | 13.7 s | EMPEZAR; arriba lo indicado, abajo el campo PESO (57,5 → se escribe 60). | Tocá el botón Empezar. En la parte de arriba, lo que te pidió tu entrenador. Abajo, el peso de tu última vez: si hoy usaste otro, ajustalo con más o menos, un kilo por toque. |
+| 7 | `07-reps` | 0:52.7 | 6.5 s | Se toca «7» en REPS. | Después marcá las repeticiones que hiciste. Si te pedían ocho y llegaste a siete, elegí siete. |
+| 8 | `08-confirmar` | 0:59.7 | 6.5 s | Toque en REGISTRAR SET 1; aviso «Serie guardada ✓». | Tocá Registrar set, y esperá el aviso Serie guardada: confirma que quedó registrada. |
+| 9 | `09-descanso` | 1:06.7 | 14.6 s | Temporizador de descanso (acelerado), «Saltar descanso», «Sets de hoy». | Descansá el tiempo que indicó tu entrenador: el descanso también es entrenamiento. Saltar descanso, solo si tu entrenador te lo indica. Después, tu serie queda en Sets de hoy, y pasás a la serie dos. |
+| 10 | `10-completar` | 1:21.8 | 7.5 s | Resto de las series (acelerado), FINALIZAR ENTRENAMIENTO, resumen. | Repetí en cada serie. Al terminar, tocá Finalizar entrenamiento, y mirá tu resumen. |
+| 11 | `11-progreso` | 1:29.8 | 8.1 s | Plan: «2 de 3 días completados», Día 2 ✓. | El día queda completo y la semana suma tu avance. En cada ejercicio ves tu última marca y tu récord. |
+| 12 | `12-pdf` | 1:38.5 | 9.7 s | Toque en «Descargar rutina»; rutina lista para imprimir; placa iPhone/Android. | Tocá Descargar rutina: se abre para imprimir. En iPhone, compartila o guardala en Archivos; en Android, elegí Guardar como PDF. |
+| 13 | `13-chat` | 1:48.7 | 8.1 s | Chat con el entrenador. | Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat. |
+| 14 | `14-cierre` | 1:57.2 | 2.1 s | Placa de cierre: isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.» | Y ahora sí: ¡a entrenar! |
 
 ## Pronunciación
 

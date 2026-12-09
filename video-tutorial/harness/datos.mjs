@@ -40,7 +40,7 @@ export const DIAS = [
     warmup: [],
     exercises: [
       ex("sq", 4, "8", [
-        W(4, 8, 57.5, 90),
+        W(4, 8, 58, 90),
         W(4, 8, 60, 90, "Bajá controlado, en 3 segundos. Si la técnica se rompe, no subas el peso."),
         W(4, 6, 65, 120),
         W(4, 6, 67.5, 120),
@@ -82,15 +82,16 @@ export const SESIONES = [
   ses(4, 0, 2, "07/12/2026", "18:15", "2026-12-07T21:15:00"),
 ];
 
-// Series registradas (progreso.semana es 0-based, como en producción). En la Semana 1 la sentadilla llegó a 57,5 kg × 8:
-// hoy, con 60 kg, la app marca un récord (PR) real calculado por su propia lógica.
+// Series registradas (progreso.semana es 0-based, como en producción). En la Semana 1 la sentadilla llegó a 58 kg × 8:
+// la app precarga 58 y el video sube a 60 con dos toques reales de «+» (1 kg por toque); con 60 kg la app marca un récord (PR)
+// real calculado por su propia lógica.
 let pn = 0;
 const prog = (ejercicio_id, kg, reps, fecha, semana, iso) => ({
   id: "p0000000-0000-4000-8000-" + String(++pn).padStart(12, "0"),
   alumno_id: ALUMNA.id, ejercicio_id, kg: String(kg), reps: String(reps), fecha, semana, nota: "", created_at: iso,
 });
 export const PROGRESO = [
-  ...[1, 2, 3, 4].map((i) => prog("sq", i < 4 ? 55 : 57.5, 8, "02/12/2026", 0, "2026-12-02T20:4" + i + ":00")),
+  ...[1, 2, 3, 4].map((i) => prog("sq", i < 4 ? 55 : 58, 8, "02/12/2026", 0, "2026-12-02T20:4" + i + ":00")),
   ...[1, 2, 3].map((i) => prog("rdl", 40, 10, "02/12/2026", 0, "2026-12-02T20:5" + i + ":00")),
   ...[1, 2, 3].map((i) => prog("dl", 70, 6, "30/11/2026", 0, "2026-11-30T20:4" + i + ":00")),
   ...[1, 2, 3].map((i) => prog("dl", 75, 6, "07/12/2026", 1, "2026-12-07T20:4" + i + ":00")),
