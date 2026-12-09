@@ -81,8 +81,11 @@ def mascara():
     return _MASK
 
 
-def ventana(im, app, cam):
-    """Pega en la ventana la región de `app` (1170×2532) que indica la cámara {cx, cy, s} (css px, px salida por px css)."""
+def ventana(im, app, cam, org=(0.0, 0.0, DSF)):
+    """Pega en la ventana la región de `app` que indica la cámara {cx, cy, s} (css px, px salida por px css).
+    `org` = (x, y, escala): posición css de la esquina de `app` y px de imagen por px css. Por defecto, una foto de pantalla
+    entera a ×3 (1170×2532); en el video, el recorte que capturó la cámara que sigue (capture.mjs)."""
+    ox, oy, k = org
     cx, cy, s = cam["cx"], cam["cy"], cam["s"]
     cw, ch = WW / s, WH / s  # tamaño visible en css px
     cx = VW / 2 if cw >= VW else min(max(cx, cw / 2), VW - cw / 2)
@@ -91,8 +94,11 @@ def ventana(im, app, cam):
     win = Image.new("RGB", (WW, WH), APP_BG)
     # intersección con la pantalla
     sx0, sy0, sx1, sy1 = max(0, x0), max(0, y0), min(VW, x0 + cw), min(VH, y0 + ch)
+    # además, dentro de lo que cubre la imagen (en video: el recorte capturado); el resto queda con el fondo de la app
+    sx0, sy0 = max(sx0, ox), max(sy0, oy)
+    sx1, sy1 = min(sx1, ox + app.size[0] / k), min(sy1, oy + app.size[1] / k)
     if sx1 > sx0 and sy1 > sy0:
-        reg = app.crop((round(sx0 * DSF), round(sy0 * DSF), round(sx1 * DSF), round(sy1 * DSF)))
+        reg = app.crop((round((sx0 - ox) * k), round((sy0 - oy) * k), round((sx1 - ox) * k), round((sy1 - oy) * k)))
         tw, th = max(1, round((sx1 - sx0) * s)), max(1, round((sy1 - sy0) * s))
         reg = reg.resize((tw, th), Image.LANCZOS)
         px, py = round((sx0 - x0) * s), round((sy0 - y0) * s)
@@ -202,14 +208,14 @@ def camara(cams, t):
 
 
 # ------------------------------------------------------------------ modos
-def cuadro(esc_meta, guion, app, t, sub=True, dur=None):
+def cuadro(esc_meta, guion, app, t, sub=True, dur=None, org=(0.0, 0.0, DSF)):
     im = fondo()
     gid = guion[esc_meta["id"]]
     banda(im, gid["chip"])
     if esc_meta["id"] == "intro":
         placa_intro(im, ease(t / 0.8))
     else:
-        ventana(im, app, camara(esc_meta["cams"], t))
+        ventana(im, app, camara(esc_meta["cams"], t), org)
         evs = {e["name"]: e["t"] for e in esc_meta.get("events", [])}
         if "acelerado:inicio" in evs and evs["acelerado:inicio"] <= t <= evs.get("acelerado:fin", 1e9) + 0.3:
             rotulo(im, "» Acelerado")
@@ -270,7 +276,10 @@ def modo_hoja(a):
             x, y = pad + c * (tw + pad), 110 + pad + r * (th + head + pad)
             d.rounded_rectangle((x, y, x + 62, y + 62), radius=14, fill=BLUE)
             d.text((x + 31, y + 31), str(n), font=font("ExtraBold", 36), fill=WHITE, anchor="mm")
-            d.text((x + 76, y + 4), chip, font=font("Bold", 24), fill=WHITE)
+            fs = 24
+            while fs > 16 and d.textlength(chip, font=font("Bold", fs)) > tw - 76:
+                fs -= 1
+            d.text((x + 76, y + 4 + (24 - fs) // 2), chip, font=font("Bold", fs), fill=WHITE)
             d.text((x + 76, y + 36), "%d:%04.1f – %d:%04.1f" % (t0 // 60, t0 % 60, t1 // 60, t1 % 60), font=font("Medium", 22), fill=MUTED)
             sheet.paste(im.resize((tw, th), Image.LANCZOS), (x, y + head - 18))
         # ficha
@@ -278,7 +287,7 @@ def modo_hoja(a):
         x, y = pad + c * (tw + pad), 110 + pad + r * (th + head + pad)
         d.rounded_rectangle((x, y + head - 18, x + tw, y + head - 18 + th), radius=24, fill=(23, 37, 64))
         info = ["Interfaz REAL de IronTrack", "(main 4e4fe0e) con datos", "ficticios y backend", "simulado. Sin login real", "ni producción.", "",
-                "Duración estimada:", "%.0f s (narración daniela)" % t_acum, "", "Anillos azules = botón", "o dato resaltado.",
+                "Duración estimada:", "%.0f s (voz %s)" % (t_acum, a.voz_rotulo), "", "Anillos azules = botón", "o dato resaltado.",
                 "Círculo blanco = toque."]
         for i, t in enumerate(info):
             d.text((x + 26, y + head + 10 + i * 40), t, font=font("SemiBold", 27), fill=(226, 232, 240))
@@ -301,13 +310,15 @@ def modo_video(a):
     cache = {}
 
     def frame_en(t):
+        """Cuadro capturado más reciente en t, con su origen (x, y, escala) en px css."""
         i = max(0, bisect.bisect_right(ts, t) - 1)
-        fn = frames[i]["file"]
+        fr = frames[i]
+        fn = fr["file"]
         if fn not in cache:
             cache.clear(); cache[fn] = Image.open(os.path.join(a.captura, fn)).convert("RGB")
-            if cache[fn].size != (VW * DSF, VH * DSF):
-                cache[fn] = cache[fn].resize((VW * DSF, VH * DSF), Image.LANCZOS)
-        return cache[fn]
+        c = fr.get("clip")
+        org = (c["x"], c["y"], c["scale"]) if c else (0.0, 0.0, cache[fn].size[0] / VW)
+        return cache[fn], org
 
     escs = [e for e in meta["escenas"] if not a.escenas or e["n"] in [int(x) for x in a.escenas.split(",")]]
     # audio: cada narración empieza 0,3 s después del inicio de su escena
@@ -319,8 +330,11 @@ def modo_video(a):
     os.makedirs(tmp, exist_ok=True)
     ins, filt = [], []
     for i, e in enumerate(escs):
-        wav = os.path.join(a.narracion, e["id"] + ".wav")
-        if os.path.exists(wav):
+        # voz sintética (<id>.wav) o grabada en persona (NN-<id>.m4a/.wav/.mp3, ver guion/NARRACION.md); FFmpeg lee cualquiera
+        cand = [os.path.join(a.narracion, e["id"] + ".wav")] + sorted(
+            os.path.join(a.narracion, f) for f in os.listdir(a.narracion) if f.startswith("%02d-%s." % (e["n"], e["id"])))
+        wav = next((c for c in cand if os.path.exists(c)), None)
+        if wav:
             ins += ["-i", wav]
             filt.append("[%d:a]adelay=%d|%d[a%d]" % (len(filt), int((inicio[e["id"]] + 0.3) * 1000), int((inicio[e["id"]] + 0.3) * 1000), len(filt)))
     audio = os.path.join(tmp, "audio.wav")
@@ -336,7 +350,8 @@ def modo_video(a):
         D = e["t1"] - e["t0"]
         for k in range(int(round(D * FPS))):
             tl = k / FPS
-            im = cuadro(e, guion, frame_en(e["t0"] + tl), tl, dur=D)
+            app, org = frame_en(e["t0"] + tl)
+            im = cuadro(e, guion, app, tl, dur=D, org=org)
             p.stdin.write(im.tobytes()); n += 1
     p.stdin.close(); p.wait()
     print("video", a.out, n, "cuadros", round(n / FPS, 2), "s")
@@ -369,7 +384,7 @@ def main():
     ap.add_argument("modo", choices=["hoja", "video", "voz"])
     ap.add_argument("--captura"); ap.add_argument("--out", required=True); ap.add_argument("--duraciones")
     ap.add_argument("--narracion"); ap.add_argument("--escenas")
-    ap.add_argument("--wav"); ap.add_argument("--titulo"); ap.add_argument("--detalle", default=""); ap.add_argument("--texto")
+    ap.add_argument("--voz-rotulo", dest="voz_rotulo", default="ald, es_MX"); ap.add_argument("--wav"); ap.add_argument("--titulo"); ap.add_argument("--detalle", default=""); ap.add_argument("--texto")
     a = ap.parse_args()
     {"hoja": modo_hoja, "video": modo_video, "voz": modo_voz}[a.modo](a)
 

@@ -2,7 +2,7 @@
 """Narración del videotutorial con Piper TTS (gratuito, offline, CPU).
 
 Uso:
-  python3 video-tutorial/voz/tts.py --out <carpeta> [--voz es_AR-daniela-high] [--escenas 6,7,8] [--velocidad 1.12]
+  python3 video-tutorial/voz/tts.py --out <carpeta> [--voz es_MX-ald-medium] [--escenas 6,7,8] [--lentitud 1.0]
   python3 video-tutorial/voz/tts.py --out <carpeta> --texto video-tutorial/voz/muestra.txt --nombre muestra
 
 Variables:
@@ -28,13 +28,19 @@ def limpiar(t):
     return t.replace("«", "").replace("»", "").replace("“", "").replace("”", "")
 
 
+# Grafías solo para la síntesis (el subtítulo no cambia): corrigen palabras que la voz pronuncia mal (verificado con Whisper).
+PRONUNCIACION = {"IronTrack": "Airon Trac"}
+
+
 def sintetizar(texto, wav, voz, velocidad):
+    for k, v in PRONUNCIACION.items():
+        texto = texto.replace(k, v)
     piper = os.environ.get("VT_PIPER", "piper")
     voces = os.environ.get("VT_VOICES", ".")
     modelo = os.path.join(voces, voz + ".onnx")
     if not os.path.exists(modelo):
         sys.exit("No está el modelo " + modelo + " (ver README: descarga de voces)")
-    subprocess.run([piper, "-m", modelo, "-f", wav, "--sentence-silence", "0.35", "--length-scale", str(velocidad)],
+    subprocess.run([piper, "-m", modelo, "-f", wav, "--sentence-silence", "0.25", "--length-scale", str(velocidad)],
                    input=limpiar(texto), text=True, check=True, capture_output=True)
     with wave.open(wav) as w:
         return w.getnframes() / w.getframerate()
@@ -43,8 +49,8 @@ def sintetizar(texto, wav, voz, velocidad):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--voz", default="es_AR-daniela-high")
-    ap.add_argument("--velocidad", type=float, default=1.12)
+    ap.add_argument("--voz", default="es_MX-ald-medium")  # daniela descartada: modelo derivado de datos de uso no comercial
+    ap.add_argument("--lentitud", dest="velocidad", type=float, default=1.0, help="length-scale de Piper: >1 más lento")
     ap.add_argument("--escenas")
     ap.add_argument("--texto")
     ap.add_argument("--nombre", default="muestra")

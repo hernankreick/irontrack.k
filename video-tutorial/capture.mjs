@@ -36,8 +36,30 @@ class Recorder {
     this.scenes = []; this.cur = null; this.frames = []; this.cdp = null; this.nFrame = 0;
   }
   now() { return Date.now() / 1000; }
-  // Video: capturas JPEG continuas por CDP a ×2 (780×1688, ~20 fps). El screencast de Chromium entrega cuadros en px CSS (390×844),
-  // demasiado chicos para un video 1080×1920; a ×3 la captura baja a ~11 fps. Las fotos de la hoja de contactos se toman a ×3.
+  // Video con «cámara que sigue»: cada cuadro captura SOLO la región que la cámara muestra en ese instante (más un margen),
+  // a la escala exacta de la ventana del video (px de salida por px CSS). Así los zooms se ven 1:1, sin ampliar una captura
+  // chica (antes: pantalla entera a ×2 = 780×1688 y ampliada hasta ×3,3 en los zooms). El costo por cuadro es casi constante
+  // (~1000×1440 px), de modo que la cadencia se mantiene en ~15–20 cuadros/s. Cada cuadro guarda su recorte y su escala.
+  camAt(t) {
+    const cams = this.cur ? this.cur.cams : (this.lastCams || []);
+    if (!cams.length) return { cx: VW / 2, cy: VH / 2, s: 1440 / VH };
+    const ease = (x) => { x = Math.min(Math.max(x, 0), 1); return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
+    let p = { ...cams[0] };
+    for (const k of cams.slice(1)) {
+      if (t < k.t) break;
+      const a = ease((t - k.t) / Math.max(0.01, k.dur ?? 0.9));
+      p = { cx: p.cx + (k.cx - p.cx) * a, cy: p.cy + (k.cy - p.cy) * a, s: Math.exp(Math.log(p.s) + (Math.log(k.s) - Math.log(p.s)) * a) };
+    }
+    return p;
+  }
+  regionCam(cam) {
+    const cw = 1000 / cam.s, ch = 1440 / cam.s, m = 0.12; // margen: la cámara puede moverse entre la captura y el cuadro
+    const x0 = cam.cx - cw * (0.5 + m), y0 = cam.cy - ch * (0.5 + m);
+    const x = Math.max(0, x0), y = Math.max(0, y0);
+    const w = Math.min(VW, x0 + cw * (1 + 2 * m)) - x, h = Math.min(VH, y0 + ch * (1 + 2 * m)) - y;
+    const scale = Math.min(4.6, Math.max(1.5, cam.s * 1.05)); // ≥ la escala de salida: nítido sin ampliar
+    return { x: Math.floor(x), y: Math.floor(y), width: Math.ceil(w), height: Math.ceil(h), scale: Math.round(scale * 100) / 100 };
+  }
   async startVideo() {
     this.cdp = await this.page.context().newCDPSession(this.page);
     fs.mkdirSync(path.join(this.out, "frames"), { recursive: true });
@@ -45,18 +67,20 @@ class Recorder {
     this.loop = (async () => {
       while (this.grabando) {
         const t = this.now();
+        const tc = this.cur ? t - this.cur.t0 + 0.04 : 1e9;
+        const clip = this.regionCam(this.camAt(tc));
         try {
-          const r = await this.cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 90, clip: { x: 0, y: 0, width: VW, height: VH, scale: 2 } });
+          const r = await this.cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 92, clip });
           const file = "frames/f" + String(++this.nFrame).padStart(6, "0") + ".jpg";
           fs.writeFileSync(path.join(this.out, file), Buffer.from(r.data, "base64"));
-          this.frames.push({ file, t: (t + this.now()) / 2 });
+          this.frames.push({ file, t: (t + this.now()) / 2, clip });
         } catch { await new Promise((ok) => setTimeout(ok, 20)); }
       }
     })();
   }
   async stopVideo() { this.grabando = false; if (this.loop) await this.loop; }
   begin(esc) { this.cur = { n: esc.n, id: esc.id, t0: this.now(), cams: [], events: [], stills: [], extra: [] }; this.cam("full"); }
-  end() { this.cur.t1 = this.now(); this.scenes.push(this.cur); this.cur = null; }
+  end() { this.cur.t1 = this.now(); this.lastCams = this.cur.cams.slice(-1).map((k) => ({ ...k, t: 0, dur: 0 })); this.scenes.push(this.cur); this.cur = null; }
   ev(name) { this.cur.events.push({ t: this.now() - this.cur.t0, name }); }
   /** Cámara: "full" (pantalla entera), o un rect (css px) con escala s (px de salida por px css). */
   cam(target, s, dur = 0.9) {
@@ -138,8 +162,13 @@ const ACCIONES = {
     const nombre = page.getByText("Sentadilla con barra", { exact: true }).first();
     const fila = nombre.locator("xpath=..");
     const f = await box(fila); await ring(page, f, { pad: 8 }); rec.cam(f, 3.3);
+    await rec.still("fila");
+    await sleep(page, D * 0.35); await clearRings(page);
+    // Prioridad de legibilidad: series × repeticiones, peso y pausa, en primer plano.
+    const meta = await box(card(page, "4×8", "1m30s"));
+    await ring(page, meta, { pad: 6, radius: 12 }); rec.cam(meta, 4.2);
     await rec.still();
-    await sleep(page, Math.max(1, D - 1.5)); await clearRings(page);
+    await sleep(page, Math.max(1, D * 0.65 - 2.4)); await clearRings(page);
   },
 
   async notas(rec, page, D) {
@@ -149,7 +178,7 @@ const ACCIONES = {
     await sleep(page, D * 0.5); await clearRings(page);
     await scrollTop(page); await sleep(page, 0.3);
     const gen = card(page, /Nota de tu entrenador/i, /Gran semana/);
-    const g = await box(gen); await ring(page, g); rec.cam(g, 3.0);
+    const g = await box(gen); await ring(page, g); rec.cam(g && { x: 12, y: g.y - 12, width: VW - 24, height: g.height + 24 }, 3.0); // ancho completo: sin cortar el encabezado
     await rec.still();
     await sleep(page, D * 0.45); await clearRings(page);
   },
@@ -172,7 +201,8 @@ const ACCIONES = {
     const e = await box(emp); await ring(page, e); rec.cam(e, 2.2); await sleep(page, 0.9);
     await clearRings(page); await emp.tap(); await sleep(page, 1.0);
     const chip = card(page, "Sentadilla con barra", "4×8", "1m30s");
-    const c = await box(chip); await ring(page, c, { pad: 6 }); rec.cam(c, 2.7);
+    const meta = await box(card(page, "4×8", "1m30s"));
+    await ring(page, meta, { pad: 6, radius: 12 }); rec.cam(meta && { x: meta.x - 18, y: meta.y - 30, width: meta.width + 36, height: meta.height + 60 }, 4.2); // lo indicado, bien grande
     await sleep(page, D * 0.25);
     const kg = page.getByLabel("Peso en kg");
     const k = await box(kg.locator("xpath=ancestor::div[2]")); await ring(page, k);

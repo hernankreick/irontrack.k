@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-09T16:43:41.310Z",
+  "fecha": "2026-12-09T18:21:54.857Z",
   "resultados": [
     {
       "escenario": "1 · acceso",
@@ -77,7 +77,7 @@
       "escenario": "2 · registro",
       "nombre": "fila: alumna, ejercicio, 60 kg × 7",
       "ok": true,
-      "detalle": "{\"alumno_id\":\"a0000000-0000-4000-8000-000000000001\",\"ejercicio_id\":\"sq\",\"kg\":60,\"reps\":7,\"nota\":\"\",\"fecha\":\"9/12/2026\",\"semana\":1,\"id\":\"9eab304f-b822-43c9-bc3d-31c8da8f9bf2\",\"created_at\":\"2026-12-09T13:00:01.643\"}"
+      "detalle": "{\"alumno_id\":\"a0000000-0000-4000-8000-000000000001\",\"ejercicio_id\":\"sq\",\"kg\":60,\"reps\":7,\"nota\":\"\",\"fecha\":\"9/12/2026\",\"semana\":1,\"id\":\"0b22f149-13be-4be4-87ef-474c23c76adf\",\"created_at\":\"2026-12-09T13:00:01.660\"}"
     },
     {
       "escenario": "2 · registro",
@@ -89,7 +89,7 @@
       "escenario": "2 · registro",
       "nombre": "fila: fecha de la demo",
       "ok": true,
-      "detalle": "9/12/2026 2026-12-09T13:00:01.643"
+      "detalle": "9/12/2026 2026-12-09T13:00:01.660"
     },
     {
       "escenario": "2 · registro",
@@ -101,7 +101,7 @@
       "escenario": "2 · registro",
       "nombre": "id duplicado → 409 con código 23505",
       "ok": true,
-      "detalle": "409 {\"code\":\"23505\",\"details\":\"Key (id)=(9eab304f-b822-43c9-bc3d-31c8da8f9bf2) alrea"
+      "detalle": "409 {\"code\":\"23505\",\"details\":\"Key (id)=(0b22f149-13be-4be4-87ef-474c23c76adf) alrea"
     },
     {
       "escenario": "2 · registro",
@@ -173,7 +173,7 @@
       "escenario": "3 · POST devuelve []",
       "nombre": "la serie queda en la cola local",
       "ok": true,
-      "detalle": "it_pq:1cc4febd-d414-4e29-8568-dadab5490a00"
+      "detalle": "it_pq:ccc8960c-05ec-4889-945a-cfe1bf87224d"
     },
     {
       "escenario": "3 · POST devuelve []",
@@ -197,7 +197,7 @@
       "escenario": "4 · servidor 503",
       "nombre": "la serie queda en la cola local",
       "ok": true,
-      "detalle": "it_pq:22d71a5f-ff6e-46dd-8bb4-5cbcda770b28"
+      "detalle": "it_pq:61f53041-c092-41a1-8593-0969182ad2de"
     },
     {
       "escenario": "4 · servidor 503",

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Videotutorial · revisión</title>
+<meta name="claude:search" content="Página de revisión del videotutorial vertical para alumnos de una app de entrenamiento. Muestra la prueba de video, la muestra de voz, las hojas de contactos numeradas, el storyboard y el guion completo para aprobar. Interfaz oscura azul, pensada para leer en el teléfono.">
+<style>
+/* VOICE: sobria, de revisión; IDEA: el pliego de aprobación de un estudio de video; PICTURE: el video vertical en su marco de teléfono;
+   COLOUR: azul noche de la marca, azul eléctrico de acento, blanco; TYPE: Barlow Condensed (marca) + Inter; LAYOUT: una columna, medios arriba */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fc,#0b1220);--card:light-dark(#fff,#111b2e);--ink:light-dark(#0b1220,#e8eefc);--mut:light-dark(#4b5a74,#9fb0cf);--line:light-dark(#d7e0ef,#22324d);--acc:#2563eb;--acc2:light-dark(#1d4ed8,#60a5fa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1100px;margin:auto}
+h1{font:800 clamp(34px,6vw,52px)/1.05 "Barlow Condensed",Inter,sans-serif;margin:0 0 8px;text-wrap:balance}
+h1 span{color:var(--acc2)}
+h2{font:700 24px/1.2 Inter,sans-serif;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}.mut{color:var(--mut);font-size:14px}
+.media{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:20px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px}
+video,img{display:block;width:100%;border-radius:14px;background:#000}
+video{aspect-ratio:9/16;max-height:78vh;object-fit:contain}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+figcaption b{color:var(--ink);font-size:16px;display:block}
+.hojas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:16px}
+.hojas a{display:block}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+nav a{color:var(--acc2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;display:inline-flex;align-items:center}
+table{width:100%;border-collapse:collapse;margin-top:12px;background:var(--card);border-radius:16px;overflow:hidden}
+td,th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.n{font-weight:800;color:var(--acc2);width:2.2em}.tm{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mut)}.sub{color:var(--mut)}
+ul{padding-left:20px;margin:8px 0}li{margin:4px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7em;color:var(--mut);font-size:12px}.stack td:empty{display:none}.n{width:auto}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<section class="band">
+<h1>Videotutorial del alumno · <span>revisión 2</span></h1>
+<p>Interfaz real de IronTrack con datos ficticios y un backend simulado: sin login real ni producción. Duración estimada del video completo: <b>118.7 s</b> con la voz ald.</p>
+<nav><a href="#prueba">Prueba de video</a><a href="#hojas">Hojas de contactos</a><a href="#storyboard">Storyboard</a><a href="#guion">Guion</a></nav>
+<div class="media" id="prueba">
+<figure><video controls playsinline preload="metadata" poster="escenas/escena-08.jpg" src="prueba-registro-descanso.mp4"></video>
+<figcaption><b>Prueba de video · 25 s</b>Repeticiones → «Registrar set» → «Serie guardada ✓» → descanso (acelerado, rotulado) → «Sets de hoy». Zooms capturados a escala real.</figcaption></figure>
+<figure><video controls playsinline preload="metadata" src="muestra-voz-ald-es_MX.mp4"></video>
+<figcaption><b>Muestra de voz · ald (es_MX) · 20 s</b>Licencia verificada: datos Unlicense y modelo base rdh (CC0). La voz daniela quedó descartada por su licencia.</figcaption></figure>
+</div>
+</section>
+<section class="band" id="hojas">
+<h2>Hojas de contactos</h2>
+<p class="mut">Tocá una hoja para verla en tamaño completo. Anillo azul = botón o dato resaltado; círculo blanco = toque.</p>
+<div class="hojas">
+<a href="hoja-contactos-1.jpg"><img src="hoja-contactos-1.jpg" alt="Hoja de contactos 1: escenas 0 a 6" loading="lazy"></a>
+<a href="hoja-contactos-2.jpg"><img src="hoja-contactos-2.jpg" alt="Hoja de contactos 2: escenas 7 a 13" loading="lazy"></a>
+</div>
+</section>
+<section class="band" id="storyboard">
+<h2>Storyboard</h2>
+<table class="stack"><thead><tr><th>#</th><th>Tiempo</th><th>Escena</th></tr></thead><tbody><tr><td class="n">0</td><td class="tm">0:00.0–0:04.6</td><td><b>IronTrack · Tutorial</b><br>Placa de apertura</td></tr><tr><td class="n">1</td><td class="tm">0:04.6–0:10.1</td><td><b>Paso 1 · Entrar</b><br>Email y contraseña de demo → INGRESAR → «Ver rutina completa»</td></tr><tr><td class="n">2</td><td class="tm">0:10.1–0:17.1</td><td><b>Paso 2 · Semana y día</b><br>«Esta semana · 1 de 3 días» y «Hoy toca · Día 2»</td></tr><tr><td class="n">3</td><td class="tm">0:17.1–0:28.1</td><td><b>Paso 3 · Qué te pide tu entrenador</b><br>Toque en Día 2; primer plano de «4×8 · 60kg · 1m30s»</td></tr><tr><td class="n">4</td><td class="tm">0:28.1–0:34.6</td><td><b>Paso 4 · Notas del entrenador</b><br>Nota del ejercicio y nota general</td></tr><tr><td class="n">5</td><td class="tm">0:34.6–0:39.6</td><td><b>Paso 5 · Video del ejercicio</b><br>▶ → clip de demostración propio</td></tr><tr><td class="n">6</td><td class="tm">0:39.6–0:55.3</td><td><b>Paso 6 · Lo que hiciste de verdad</b><br>EMPEZAR; primer plano de lo indicado; PESO 57,5 → 60</td></tr><tr><td class="n">7</td><td class="tm">0:55.3–1:02.3</td><td><b>Paso 7 · Repeticiones hechas</b><br>Se toca «7» (pedían 8)</td></tr><tr><td class="n">8</td><td class="tm">1:02.3–1:10.3</td><td><b>Paso 8 · Confirmar la serie</b><br>REGISTRAR SET 1 → «Serie guardada ✓»</td></tr><tr><td class="n">9</td><td class="tm">1:10.3–1:20.3</td><td><b>Paso 9 · Descanso</b><br>Descanso (acelerado, rotulado) → «Saltar descanso» → «Sets de hoy»</td></tr><tr><td class="n">10</td><td class="tm">1:20.3–1:29.3</td><td><b>Paso 10 · Terminar</b><br>Series restantes (acelerado) → FINALIZAR → resumen</td></tr><tr><td class="n">11</td><td class="tm">1:29.3–1:37.9</td><td><b>Paso 11 · Tu progreso</b><br>«2 de 3 días completados», Día 2 ✓</td></tr><tr><td class="n">12</td><td class="tm">1:37.9–1:48.9</td><td><b>Paso 12 · Rutina en PDF</b><br>«Descargar rutina» → rutina para imprimir + placa iPhone/Android (se recaptura tras el fix del PDF)</td></tr><tr><td class="n">13</td><td class="tm">1:48.9–1:58.7</td><td><b>Paso 13 · ¿Te equivocaste?</b><br>Chat con el entrenador → «¡A entrenar!»</td></tr></tbody></table>
+</section>
+<section class="band" id="guion">
+<h2>Guion completo</h2>
+<p class="mut">Narración (lo que se escucha) y subtítulo (lo que se lee). Si preferís grabar la voz en persona, el guion con los tiempos máximos por escena está en <code>video-tutorial/guion/NARRACION.md</code>.</p>
+<table class="stack"><thead><tr><th>#</th><th>Narración</th><th>Subtítulo</th></tr></thead><tbody><tr><td class="n">0</td><td>¡Hola! En dos minutos te muestro cómo entrenar con IronTrack.</td><td class="sub">(igual)</td></tr><tr><td class="n">1</td><td>Entrá con tu correo y la contraseña que te dio tu entrenador.</td><td class="sub">Entrá con tu correo (email) y la contraseña que te dio tu entrenador.</td></tr><tr><td class="n">2</td><td>Arriba, ves la semana activa, cuántos días completaste, y qué día te toca hoy.</td><td class="sub">Arriba ves la semana activa, cuántos días completaste y qué día te toca hoy.</td></tr><tr><td class="n">3</td><td>Tocá el día para ver los ejercicios. Cuatro por ocho son cuatro series de ocho repeticiones. Al lado, el peso indicado y la pausa.</td><td class="sub">Tocá el día para ver los ejercicios. 4×8 = 4 series de 8 repeticiones. Al lado: el peso indicado y la pausa.</td></tr><tr><td class="n">4</td><td>Leé las notas de tu entrenador: la general arriba, y la de cada ejercicio, debajo.</td><td class="sub">Leé las notas de tu entrenador: la general arriba y la de cada ejercicio, debajo.</td></tr><tr><td class="n">5</td><td>Con este botón ves el video del ejercicio.</td><td class="sub">(igual)</td></tr><tr><td class="n">6</td><td>Tocá el botón Empezar. En la parte de arriba, lo que te pidió tu entrenador. Abajo, lo que hiciste de verdad. La app sugiere tu último peso: si usaste otro, escribilo.</td><td class="sub">Arriba: lo que te pidió tu entrenador. Abajo: lo que hiciste. La app sugiere tu último peso: si usaste otro, escribilo.</td></tr><tr><td class="n">7</td><td>Después marcá las repeticiones que hiciste. Si te pedían ocho y llegaste a siete, elegí siete.</td><td class="sub">Marcá las repeticiones que hiciste. Si te pedían 8 y llegaste a 7, elegí 7.</td></tr><tr><td class="n">8</td><td>Revisá los datos y tocá Registrar set. El aviso Serie guardada confirma que quedó registrada.</td><td class="sub">Revisá y tocá «Registrar set». El aviso «Serie guardada ✓» confirma que quedó registrada.</td></tr><tr><td class="n">9</td><td>Empieza el descanso indicado. Si estás listo antes, tocá Saltar descanso. Tu serie queda tildada en Sets de hoy.</td><td class="sub">Empieza el descanso indicado. ¿Listo antes? «Saltar descanso». Tu serie queda tildada en «Sets de hoy».</td></tr><tr><td class="n">10</td><td>Repetí en cada serie. Al terminar, tocá Finalizar entrenamiento, y mirá tu resumen.</td><td class="sub">Repetí en cada serie. Al terminar, tocá «Finalizar entrenamiento» y mirá tu resumen.</td></tr><tr><td class="n">11</td><td>El día queda completo y la semana suma tu avance. En cada ejercicio ves tu última marca y tu récord.</td><td class="sub">(igual)</td></tr><tr><td class="n">12</td><td>Tocá Descargar rutina: se abre lista para imprimir. En iPhone, compartila o guardala en Archivos; en Android, elegí Guardar como PDF.</td><td class="sub">Tocá «Descargar rutina»: se abre lista para imprimir. iPhone: compartila o guardala en Archivos. Android: «Guardar como PDF».</td></tr><tr><td class="n">13</td><td>Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat. ¡A entrenar!</td><td class="sub">(igual)</td></tr></tbody></table>
+</section>
+<section class="band">
+<h2>Qué falta aprobar</h2>
+<ul><li>Capturas y hojas de contactos.</li><li>Voz: ald, o grabación propia.</li><li>Prueba de video.</li><li>Corrección del PDF (diagnóstico aparte); después se recaptura la escena 12.</li></ul>
+<p class="mut">Simulado en Chromium, no en Safari real. El menú de impresión y compartir de iPhone/Android se confirma en un dispositivo.</p>
+</section>
+</body></html>
