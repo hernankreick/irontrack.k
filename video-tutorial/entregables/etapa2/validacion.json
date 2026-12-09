@@ -1,0 +1,209 @@
+{
+  "fecha": "2026-12-09T16:43:41.310Z",
+  "resultados": [
+    {
+      "escenario": "1 · acceso",
+      "nombre": "contraseña incorrecta: no entra",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "1 · acceso",
+      "nombre": "contraseña incorrecta: el backend la rechaza (400 invalid_grant)",
+      "ok": true,
+      "detalle": "1 intento(s)"
+    },
+    {
+      "escenario": "1 · acceso",
+      "nombre": "credenciales de demo: entra y muestra «Entrenamiento de hoy»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "1 · acceso",
+      "nombre": "sesión de alumna con el id ficticio",
+      "ok": true,
+      "detalle": "{\"role\":\"alumno\",\"name\":\"Martina Demo\",\"alumnoId\":\"a0000000-0000-4000-8000-000000000001\",\"entrenadorId\":\"e0000000-0000-4000-8000-000000000001\"}"
+    },
+    {
+      "escenario": "1 · acceso",
+      "nombre": "sin conexiones externas",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "1 · acceso",
+      "nombre": "sin errores de página",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "1 · acceso",
+      "nombre": "sin peticiones no soportadas por el backend",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "plan: «Semana 2 · Día 2» como día de hoy",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "plan: 1 de 3 días completados",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "aviso «Serie guardada ✓»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "no aparece «pendiente de sincronizar»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "una fila nueva en progreso",
+      "ok": true,
+      "detalle": "1 fila(s)"
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "fila: alumna, ejercicio, 60 kg × 7",
+      "ok": true,
+      "detalle": "{\"alumno_id\":\"a0000000-0000-4000-8000-000000000001\",\"ejercicio_id\":\"sq\",\"kg\":60,\"reps\":7,\"nota\":\"\",\"fecha\":\"9/12/2026\",\"semana\":1,\"id\":\"9eab304f-b822-43c9-bc3d-31c8da8f9bf2\",\"created_at\":\"2026-12-09T13:00:01.643\"}"
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "fila: guarda la semana (índice 1 = Semana 2)",
+      "ok": true,
+      "detalle": "semana=1"
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "fila: fecha de la demo",
+      "ok": true,
+      "detalle": "9/12/2026 2026-12-09T13:00:01.643"
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "sin cola local pendiente",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "id duplicado → 409 con código 23505",
+      "ok": true,
+      "detalle": "409 {\"code\":\"23505\",\"details\":\"Key (id)=(9eab304f-b822-43c9-bc3d-31c8da8f9bf2) alrea"
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "tras recargar: «EN CURSO / Continuar entrenamiento»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "tras recargar: la serie sigue en «Sets de hoy»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "todas las series registradas (4 sentadilla + 3 peso muerto = 7)",
+      "ok": true,
+      "detalle": "7 filas"
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "resumen «Entrenamiento completado»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "sesión guardada con semana 2 y día 2 (dia_idx 1)",
+      "ok": true,
+      "detalle": "{\"semana\":2,\"dia_idx\":1,\"n\":1}"
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "plan actualizado: 2 de 3 días completados",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "sin conexiones externas",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "sin errores de página",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "2 · registro",
+      "nombre": "sin peticiones no soportadas por el backend",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "3 · POST devuelve []",
+      "nombre": "la app NO muestra «Serie guardada ✓»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "3 · POST devuelve []",
+      "nombre": "la app avisa «pendiente de sincronizar»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "3 · POST devuelve []",
+      "nombre": "la serie queda en la cola local",
+      "ok": true,
+      "detalle": "it_pq:1cc4febd-d414-4e29-8568-dadab5490a00"
+    },
+    {
+      "escenario": "3 · POST devuelve []",
+      "nombre": "sin conexiones externas",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "4 · servidor 503",
+      "nombre": "la app NO muestra «Serie guardada ✓»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "4 · servidor 503",
+      "nombre": "la app avisa «pendiente de sincronizar»",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "escenario": "4 · servidor 503",
+      "nombre": "la serie queda en la cola local",
+      "ok": true,
+      "detalle": "it_pq:22d71a5f-ff6e-46dd-8bb4-5cbcda770b28"
+    },
+    {
+      "escenario": "4 · servidor 503",
+      "nombre": "sin conexiones externas",
+      "ok": true,
+      "detalle": ""
+    }
+  ]
+}

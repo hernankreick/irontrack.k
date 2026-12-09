@@ -1,0 +1,179 @@
+// Navegador AISLADO para capturar la app real de IronTrack con datos ficticios.
+//  - Sirve un build de la app compilado contra el host ficticio (ver scripts/build-app.sh) desde 127.0.0.1.
+//  - Toda petición pasa por context.route(): el host simulado va a backend.mjs, las fuentes de Google se sirven desde paquetes
+//    @fontsource locales, el iframe de YouTube se reemplaza por el clip de demostración propio, y CUALQUIER otro host se aborta
+//    y queda registrado en `state.external` (el validador exige que esté vacío).
+//  - Inyecta (sin modificar la app) los indicadores táctiles y los resaltados que se ven en el video.
+//  - Reloj fijo (page.clock) en HOY_ISO, zona horaria argentina.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { createBackend } from "./backend.mjs";
+import { MOCK_HOST, TZ, HOY_ISO, ALUMNA, RUTINA } from "./datos.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const VT_ROOT = path.resolve(HERE, "..");
+const require = createRequire(import.meta.url);
+
+export const TOOLS = process.env.VT_TOOLS || path.join(process.env.HOME || "/tmp", ".cache", "irontrack-video-tools");
+
+export function resolvePlaywright() {
+  for (const c of [process.env.PLAYWRIGHT_MODULE, "playwright", "playwright-core", "/opt/node-tools/node_modules/playwright"].filter(Boolean)) {
+    try { return require(c); } catch { /* siguiente */ }
+  }
+  throw new Error("No se encontró Playwright (PLAYWRIGHT_MODULE).");
+}
+
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".ico": "image/x-icon", ".mp4": "video/mp4", ".webm": "video/webm" };
+
+export function serveDist(dist) {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      let f = path.join(dist, decodeURIComponent(req.url.split("?")[0]));
+      if (!f.startsWith(dist) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(dist, "index.html");
+      res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" });
+      fs.createReadStream(f).pipe(res);
+    }).listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port }));
+  });
+}
+
+// ---------- Fuentes locales (las mismas familias que pide la app a Google Fonts) ----------
+const FAMILIES = { "Inter": "inter", "DM Sans": "dm-sans", "Barlow Condensed": "barlow-condensed", "Bebas Neue": "bebas-neue", "DM Mono": "dm-mono" };
+function fontCss() {
+  let css = "";
+  for (const [fam, pkg] of Object.entries(FAMILIES)) {
+    const dir = path.join(TOOLS, "node_modules", "@fontsource", pkg, "files");
+    if (!fs.existsSync(dir)) continue;
+    for (const f of fs.readdirSync(dir)) {
+      const m = /^[a-z-]+-latin-(\d+)-(normal|italic)\.woff2$/.exec(f);
+      if (!m) continue;
+      css += `@font-face{font-family:'${fam}';font-style:${m[2]};font-weight:${m[1]};font-display:block;src:url(https://fonts.gstatic.com/vt/${pkg}/${f}) format('woff2');}\n`;
+    }
+  }
+  return css;
+}
+
+// ---------- Indicadores táctiles y resaltados (se inyectan en la página; no cambian la app) ----------
+const OVERLAY = String.raw`(() => {
+  if (window.__vt) return;
+  const ACCENT = '#60A5FA';
+  const layer = () => {
+    let l = document.getElementById('__vt_layer');
+    if (!l) { l = document.createElement('div'); l.id = '__vt_layer';
+      l.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647;';
+      (document.body || document.documentElement).appendChild(l); }
+    return l;
+  };
+  const st = document.createElement('style');
+  st.textContent = '@keyframes __vtRip{0%{transform:translate(-50%,-50%) scale(.35);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}'
+    + '@keyframes __vtDot{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}25%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}'
+    + '@keyframes __vtPulse{0%,100%{box-shadow:0 0 0 3px rgba(96,165,250,.95),0 0 0 9px rgba(96,165,250,.25)}50%{box-shadow:0 0 0 3px rgba(96,165,250,.95),0 0 0 15px rgba(96,165,250,.08)}}'
+    + '::-webkit-scrollbar{display:none}';
+  const addStyle = () => { if (!st.isConnected && document.documentElement) document.documentElement.appendChild(st); };
+  addStyle(); document.addEventListener('DOMContentLoaded', addStyle);
+  let last = 0;
+  const tap = (x, y) => {
+    if (!document.body) return; addStyle();
+    const now = performance.now(); if (now - last < 120) return; last = now;
+    const r = document.createElement('div');
+    r.style.cssText = 'position:fixed;left:'+x+'px;top:'+y+'px;width:64px;height:64px;border-radius:50%;border:4px solid '+ACCENT+';background:rgba(96,165,250,.22);animation:__vtRip .6s ease-out forwards;';
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:'+x+'px;top:'+y+'px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.45);animation:__vtDot .7s ease-out forwards;';
+    layer().append(r, d); setTimeout(() => { r.remove(); d.remove(); }, 800);
+  };
+  const onTouch = (e) => { const t = e.touches && e.touches[0]; if (t) tap(t.clientX, t.clientY); };
+  addEventListener('touchstart', onTouch, { capture: true, passive: true });
+  addEventListener('pointerdown', (e) => tap(e.clientX, e.clientY), { capture: true, passive: true });
+  window.__vt = {
+    tap,
+    ring(rect, opts) {
+      const o = opts || {}; const pad = o.pad == null ? 6 : o.pad;
+      const r = document.createElement('div'); r.className = '__vt_ring';
+      r.style.cssText = 'position:fixed;left:'+(rect.x-pad)+'px;top:'+(rect.y-pad)+'px;width:'+(rect.width+pad*2)+'px;height:'+(rect.height+pad*2)+'px;border-radius:'+(o.radius||14)+'px;animation:__vtPulse 1.4s ease-in-out infinite;';
+      layer().appendChild(r); return true;
+    },
+    clear() { document.querySelectorAll('.__vt_ring').forEach((n) => n.remove()); },
+  };
+})();`;
+
+export function storageSeed() {
+  const rutLocal = { id: RUTINA.id, name: RUTINA.nombre, days: RUTINA.datos.days, datos: RUTINA.datos, alumno: ALUMNA.nombre, note: "", alumno_id: ALUMNA.id, saved: true };
+  return {
+    it_onboard_done: "1", it_dark: "true", it_lang: "es",
+    it_session: JSON.stringify({ role: "alumno", name: ALUMNA.nombre, alumnoId: ALUMNA.id, entrenadorId: ALUMNA.entrenador_id }),
+    it_rt: JSON.stringify([rutLocal]),
+  };
+}
+
+/**
+ * Abre la app en un contexto móvil aislado.
+ * opts.loggedIn: true => sesión de alumna ya iniciada (localStorage como tras el login real); false => pantalla de inicio de sesión.
+ */
+export async function openApp(browser, { dist, loggedIn = true, width = 390, height = 844, dsf = 3, backend } = {}) {
+  const be = backend || createBackend({ now: () => new Date(fakeNow()) });
+  const { server, port } = await serveDist(dist);
+  const ctx = await browser.newContext({
+    viewport: { width, height }, deviceScaleFactor: dsf, isMobile: true, hasTouch: true,
+    colorScheme: "dark", locale: "es-AR", timezoneId: TZ, serviceWorkers: "block",
+  });
+  const state = { external: new Set(), pageErrors: [], console: [] };
+  const css = fontCss();
+  const assets = path.join(VT_ROOT, "assets");
+  let pageRef = null;
+  // Hora "de la demo" vista por el backend (created_at de las filas nuevas) = reloj del navegador.
+  let clockOffset = 0; // ms
+  function fakeNow() { return Date.parse(HOY_ISO) + clockOffset; }
+
+  await ctx.route("**/*", async (route) => {
+    const rq = route.request();
+    const u = new URL(rq.url());
+    if (u.hostname === "127.0.0.1" && String(u.port) === String(port)) return route.continue();
+    if (u.hostname === MOCK_HOST) {
+      const r = be.handle({ method: rq.method(), url: rq.url(), body: rq.postData(), headers: rq.headers() });
+      return route.fulfill({ status: r.status, headers: r.headers, body: r.body });
+    }
+    if (u.hostname === "fonts.googleapis.com") return route.fulfill({ status: 200, headers: { "content-type": "text/css", "access-control-allow-origin": "*" }, body: css });
+    if (u.hostname === "fonts.gstatic.com" && u.pathname.startsWith("/vt/")) {
+      const [, , pkg, file] = u.pathname.split("/");
+      const f = path.join(TOOLS, "node_modules", "@fontsource", pkg, "files", file);
+      if (fs.existsSync(f)) return route.fulfill({ status: 200, headers: { "content-type": "font/woff2", "access-control-allow-origin": "*" }, body: fs.readFileSync(f) });
+    }
+    if ((u.hostname === "www.youtube.com" || u.hostname === "www.youtube-nocookie.com") && u.pathname.startsWith("/embed/")) {
+      return route.fulfill({ status: 200, headers: { "content-type": "text/html" }, body: fs.readFileSync(path.join(assets, "clip-demo.html")) });
+    }
+    if (u.hostname === "img.youtube.com" || u.hostname === "i.ytimg.com") {
+      // Miniaturas de YouTube: se reemplazan por el póster propio del clip de demostración.
+      return route.fulfill({ status: 200, headers: { "content-type": "image/svg+xml" }, body: fs.readFileSync(path.join(assets, "clip-poster.svg")) });
+    }
+    state.external.add(rq.method() + " " + u.hostname + u.pathname.slice(0, 40));
+    return route.abort();
+  });
+
+  const seed = loggedIn ? storageSeed() : { it_onboard_done: "1", it_dark: "true", it_lang: "es" };
+  await ctx.addInitScript(([ls]) => {
+    try {
+      if (!sessionStorage.getItem("__vt")) {
+        localStorage.clear();
+        Object.entries(ls).forEach(([k, v]) => localStorage.setItem(k, v));
+        sessionStorage.setItem("__vt", "1");
+        sessionStorage.setItem("it_splash_shown_v1", "1");
+      }
+    } catch { /* storage bloqueado */ }
+  }, [seed]);
+  await ctx.addInitScript(OVERLAY);
+
+  const page = await ctx.newPage();
+  pageRef = page;
+  page.on("pageerror", (e) => state.pageErrors.push(String(e).slice(0, 300)));
+  page.on("console", (m) => { if (m.type() === "error") state.console.push(m.text().slice(0, 300)); });
+  await page.clock.install({ time: new Date(HOY_ISO) });
+  const t0 = Date.now();
+  // El backend sigue al reloj de la página (instalado en HOY_ISO y que avanza con el tiempo real o con runFor()).
+  const syncClock = async () => { try { clockOffset = (await page.evaluate(() => Date.now())) - Date.parse(HOY_ISO); } catch { clockOffset = Date.now() - t0; } };
+  await page.goto("http://127.0.0.1:" + port + "/", { waitUntil: "load" });
+  await page.waitForTimeout(1500);
+  await syncClock();
+  return { ctx, page, state, backend: be, server, port, syncClock, close: async () => { await ctx.close(); server.close(); } };
+}

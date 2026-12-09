@@ -20,7 +20,7 @@
 
 | # | Contenido pedido | Qué existe realmente | Componente / ubicación | Textos reales en pantalla |
 |---|---|---|---|---|
-| 1 | Acceder a la rutina | Inicio de sesión con email y contraseña (la asigna el entrenador). Después se abre directamente el **Plan**, que es la única sección del alumno (no hay barra inferior). | `components/auth/LoginForm.jsx`, `App.jsx` (~L3195), `lib/appShellLayoutSelectors.js` (`tabs2` = solo «PLAN») | «INICIAR SESION», «CONTRASENA», «email@ejemplo.com» |
+| 1 | Acceder a la rutina | Inicio de sesión con email y contraseña (la asigna el entrenador). Después se abre directamente el **Plan**, que es la única sección del alumno (no hay barra inferior). | `components/auth/LoginForm.jsx`, `App.jsx` (~L3195), `lib/appShellLayoutSelectors.js` (`tabs2` = solo «PLAN») | «EMAIL», «CONTRASEÑA», «INGRESAR» (pantalla real, `App.jsx` ~L3100–3243; *corregido en la etapa 2*: `LoginForm.jsx` no es la pantalla que ve el alumno) |
 | 2 | Semana activa y día | Tarjeta **ESTA SEMANA** (Semana N/total, «X de Y días completados», %, «Hoy: Día N») + tarjeta **HOY TOCA** (Semana · Día · min · ejercicios) con botón **EMPEZAR**. Cabecera: «HOY TOCA DÍA N». | `StudentWeeklyProgressCard`, `CurrentWorkoutHero`, `AlumnoPlanHeaderDayLabel` | «ESTA SEMANA», «Semana 2/4», «HOY TOCA», «EMPEZAR» |
 | 3 | Prescripción | **Plan de la semana**: tarjeta por día (número, «HOY», «N ejercicios · ~min», «x/y»). Al tocarla se despliegan **ENTRADA EN CALOR** y **BLOQUE PRINCIPAL** con `series×reps`, kg y pausa ⏱ de la semana activa. En el entrenamiento: chip `4×8`, kg y ⏱. | `WeeklyPlanDayCard`, `StudentPlanExerciseRows`, `WorkoutExercisePanel` | «Plan de la semana», «4×8 · 60kg · ⏱ 1m30s» |
 | 4 | Notas del entrenador | Dos tipos: **«Nota de tu entrenador»** (nota general, arriba del plan; tabla `notas`) y **«Nota del entrenador»** por ejercicio y por semana (en el plan y durante el entrenamiento). | `App.jsx` L3916, `ExerciseWeekNote.jsx` | «NOTA DE TU ENTRENADOR», «NOTA DEL ENTRENADOR» |
@@ -38,7 +38,7 @@
 1. **Historial (punto 10):** por una decisión de producto, el alumno solo tiene el Plan. `StudentHistoryAccess`, `StudentProgressSection` y `LibraryAlumno` existen, pero no se muestran al alumno. **Propuesta:** el punto 10 muestra solo lo que el alumno ve hoy (avance semanal, días completados, última marca, PR y racha) y la narración **no promete una pantalla de historial**. Si se quiere mostrar un historial completo, antes hay que habilitarlo en la app (otro PR, fuera de este alcance).
 2. **PDF (punto 11):** no es una descarga directa de un `.pdf`: se abre un documento imprimible y el alumno usa «Imprimir/Compartir → Guardar como PDF / WhatsApp» de su celular. Ese menú es del sistema operativo y **no se puede capturar en Chromium**. **Propuesta:** mostrar el toque en el botón, el aviso real y el documento generado (renderizado con el mismo HTML de la app), y explicar el paso nativo con una placa de texto, **sin dibujar una interfaz de iOS inventada**.
 3. **Videos (punto 5):** el modal real incrusta YouTube (red externa). **Propuesta:** capturar el modal real y servir en su lugar un clip local de demostración (ver §7, decisión C).
-4. **Detalles visibles que conviene conocer** (no se corrigen en esta etapa): el botón del chat mide 40×40 px y en 390 px tapa el «0/1» de la primera tarjeta de día (se ve en `evidencia/01-plan.png`); la interfaz del login dice «CONTRASENA» e «INICIAR SESION» sin tilde; `App.jsx` (~L4062) tiene un `console.log('DEBUG completedDays…')` dentro del render de cada día. Los anoto por si querés abrir PR aparte.
+4. **Detalles visibles que conviene conocer** (no se corrigen en esta etapa): el botón del chat mide 40×40 px y en 390 px tapa el «0/1» de la primera tarjeta de día (se ve en `evidencia/01-plan.png`); la ayuda del login dice «Usa el email y contrasena que te dio tu entrenador» sin tilde (*corregido en la etapa 2*: el rótulo real es «CONTRASEÑA» y el botón «INGRESAR»); `App.jsx` (~L4062) tiene un `console.log('DEBUG completedDays…')` dentro del render de cada día. Los anoto por si querés abrir PR aparte.
 
 ---
 
@@ -63,7 +63,7 @@ Lienzo 1080×1920, fondo de marca `#0B1220`. Banda superior con el logotipo y el
 | # | Tiempo | Escena (pantalla real) | Acción / animación | Resaltado y zoom |
 |---|---|---|---|---|
 | 0 | 0:00–0:04 | Intro: ícono animado (`assets/lottie/irontrack-app-icon.json`) + IRON TRACK | Aparece el logotipo y el texto «Tutorial para alumnos» | — |
-| 1 | 0:04–0:12 | Login → bienvenida → Plan | Se escriben el email y la contraseña ficticios; toque en INICIAR SESION; transición al Plan | Anillo sobre el botón; zoom suave de entrada al Plan |
+| 1 | 0:04–0:12 | Login → bienvenida → Plan | Se escriben el email y la contraseña ficticios; toque en INGRESAR; transición al Plan | Anillo sobre el botón; zoom suave de entrada al Plan |
 | 2 | 0:12–0:21 | Plan (arriba) | Pausa sobre ESTA SEMANA y luego sobre HOY TOCA | Zoom 1,4× a «Semana 2/4 · 1 de 3 días» → zoom a «HOY TOCA DÍA 2» |
 | 3 | 0:21–0:32 | Plan de la semana | Desplazamiento; toque en la tarjeta «Día 2»; se despliegan ENTRADA EN CALOR y BLOQUE PRINCIPAL | Zoom a la fila «4×8 · 60kg · ⏱ 1m30s» con etiquetas animadas «series × reps», «peso», «pausa» |
 | 4 | 0:32–0:39 | Notas | Subida a «Nota de tu entrenador»; luego la nota del ejercicio | Contorno pulsante azul (`#2563EB`) |
