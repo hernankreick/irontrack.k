@@ -1,7 +1,27 @@
-# Videotutorial del alumno · Etapa 2 (preproducción) · revisión 3
+# Videotutorial del alumno · Etapa 2 (preproducción) · revisión 4
 
-Estado: **esperando la aprobación audiovisual del dueño y la resolución del problema del PDF** antes de la etapa 3. El video completo **no** se produjo.
-No se modificó la app, Supabase ni Vercel. No hubo merge ni PR.
+Estado: **revisión 3 aprobada** (estética, resolución 1080×1920, subtítulos e indicadores de toque). El video definitivo **no** se produjo: espera la aprobación y el merge de las dos correcciones de la app (abajo).
+Este proyecto no modificó la app, Supabase ni Vercel. Las correcciones van en ramas y PR propios, sin merge.
+
+## Cambios de la revisión 4
+
+| Pedido | Qué se hizo |
+|---|---|
+| Nueva apertura | Narración y subtítulo: «Bienvenido a IronTrack. En dos minutos te enseño cómo registrar tus entrenamientos.» Toma elegida con Whisper (5,95 s; «IronTrack» se pronuncia «Airon Trac»). |
+| Cierre | Sin cambios: «Y ahora sí: ¡a entrenar!» |
+| Duración | **121,3 s** (la apertura nueva suma 1,5 s). Sigue en torno a los dos minutos. |
+| Narración propia | Se conserva: [`guion/NARRACION.md`](guion/NARRACION.md) actualizado con la nueva apertura (`00-intro`). |
+| Estética, 1080×1920, subtítulos, toques | Sin cambios respecto de la revisión 3. |
+| Muestra | [`entregables/etapa2/muestra-apertura-cierre.mp4`](entregables/etapa2/muestra-apertura-cierre.mp4) (9,1 s, 1080×1920): apertura nueva y cierre con la voz ald. No es el video definitivo. Como en la revisión 3, la placa de apertura no lleva subtítulo (la placa dice «Tutorial para alumnos · Cómo registrar tu entrenamiento»). |
+
+### Correcciones de la app (fuera de este proyecto)
+
+| Problema | PR | Demo (Preview, datos ficticios, sin login) | Escenas a recapturar tras el merge |
+|---|---|---|---|
+| PDF: aviso falso de «ventana bloqueada» y descarga extra del `.html` | [#199](https://github.com/hernankreick/irontrack.k/pull/199) · rama `fix/pdf-rutina-ventana` | `/demo/pdf-rutina.html` | 12 (Rutina en PDF): se mostrará la pestaña con «Guardar como PDF / Imprimir», sin aviso de bloqueo |
+| Descanso: «Próximo:» mostraba el ejercicio siguiente aunque quedaran series | [#200](https://github.com/hernankreick/irontrack.k/pull/200) · rama `fix/descanso-proximo` | `/demo/descanso-proximo.html` | 9 (Descanso): «Próximo: Sentadilla con barra · serie 2 de 4» |
+
+El resto del trabajo audiovisual queda intacto. Después del merge, solo se vuelven a capturar las escenas 9 y 12 y se arma el video definitivo (etapa 3).
 
 ## Cambios de la revisión 3 (devolución de la prueba de 25 s, 8,5/10)
 
@@ -19,7 +39,7 @@ No se modificó la app, Supabase ni Vercel. No hubo merge ni PR.
 | 10 | Apertura y cierre | Apertura animada con el isotipo real (`public/isotipo-onboarding.png`), la marca y «Tutorial para alumnos». Cierre aparte con isotipo, «¡A entrenar!», la marca y «¿Dudas? Escribile a tu entrenador por el chat.» |
 
 La prueba ahora dura **51 s**: apertura, pasos 6 a 9 y cierre. Supera los 20–30 s porque incluye el ajuste de peso, la pausa completa y la apertura y el cierre que pediste revisar.
-Video completo estimado: **119,8 s**. Se acortaron frases y algunas duraciones mínimas para no pasar de 120 s.
+Video completo estimado en la revisión 3: 119,8 s (en la revisión 4: 121,3 s, por la apertura nueva).
 
 ## Cambios de la revisión 2
 
@@ -50,25 +70,25 @@ Entregables, visibles en el iPhone sin iniciar sesión en IronTrack, en [`entreg
 
 ## 1. Storyboard
 
-Duración total: **1:59.8** (119.8 s, con apertura y cierre). Anillo azul = botón o dato resaltado; círculo blanco = toque.
+Duración total: **2:01.3** (121.3 s, con apertura y cierre). Anillo azul = botón o dato resaltado; círculo blanco = toque.
 
 | # | Tiempo | Rótulo | En pantalla |
 |---|---|---|---|
-| 0 | 0:00.0–0:05.0 | IronTrack · Tutorial | Apertura: isotipo real de IronTrack, marca, «Tutorial para alumnos» |
-| 1 | 0:05.0–0:10.5 | Paso 1 · Entrar | Email y contraseña de demo, INGRESAR, «Ver rutina completa» |
-| 2 | 0:10.5–0:17.4 | Paso 2 · Semana y día | «Esta semana · 1 de 3 días · Semana 2/4» y «Hoy toca · Día 2» |
-| 3 | 0:17.4–0:27.5 | Paso 3 · Qué te pide tu entrenador | Toque en Día 2; primer plano de «4×8 · 60kg · 1m30s» |
-| 4 | 0:27.5–0:33.9 | Paso 4 · Notas del entrenador | Nota del ejercicio y nota general (a todo el ancho) |
-| 5 | 0:33.9–0:38.5 | Paso 5 · Video del ejercicio | ▶ → clip de demostración propio (rotulado) |
-| 6 | 0:38.5–0:52.7 | Paso 6 · Lo que hiciste de verdad | EMPEZAR; primer plano de lo indicado; PESO precargado 58 (último) → dos toques reales de «+» → 60 |
-| 7 | 0:52.7–0:59.7 | Paso 7 · Repeticiones hechas | Se toca «7» (pedían 8) |
-| 8 | 0:59.7–1:06.7 | Paso 8 · Confirmar la serie | REGISTRAR SET 1 → primer plano de «Serie guardada ✓» mientras dura |
-| 9 | 1:06.7–1:21.8 | Paso 9 · Descanso | Descanso completo (acelerado y rotulado); «Saltar descanso» señalado sin tocarlo; al terminar, «Sets de hoy ✓ 60kg × 7» y «SET 2 de 4» |
-| 10 | 1:21.8–1:29.8 | Paso 10 · Terminar | Series restantes (acelerado), FINALIZAR ENTRENAMIENTO, resumen |
-| 11 | 1:29.8–1:38.5 | Paso 11 · Tu progreso | «2 de 3 días completados», Día 2 ✓; «Último», «🏆 PR» |
-| 12 | 1:38.5–1:48.7 | Paso 12 · Rutina en PDF | «Descargar rutina» → rutina para imprimir; placa iPhone/Android (se recaptura tras el fix del PDF) |
-| 13 | 1:48.7–1:57.2 | Paso 13 · ¿Te equivocaste? | Chat con el entrenador |
-| 14 | 1:57.2–1:59.8 | Cierre | Isotipo, «¡A entrenar!», marca, «¿Dudas? Escribile a tu entrenador por el chat.» |
+| 0 | 0:00.0–0:06.5 | IronTrack · Tutorial | Apertura: isotipo real de IronTrack, marca, «Tutorial para alumnos» |
+| 1 | 0:06.5–0:12.1 | Paso 1 · Entrar | Email y contraseña de demo, INGRESAR, «Ver rutina completa» |
+| 2 | 0:12.1–0:18.9 | Paso 2 · Semana y día | «Esta semana · 1 de 3 días · Semana 2/4» y «Hoy toca · Día 2» |
+| 3 | 0:18.9–0:29.0 | Paso 3 · Qué te pide tu entrenador | Toque en Día 2; primer plano de «4×8 · 60kg · 1m30s» |
+| 4 | 0:29.0–0:35.4 | Paso 4 · Notas del entrenador | Nota del ejercicio y nota general (a todo el ancho) |
+| 5 | 0:35.4–0:40.0 | Paso 5 · Video del ejercicio | ▶ → clip de demostración propio (rotulado) |
+| 6 | 0:40.0–0:54.2 | Paso 6 · Lo que hiciste de verdad | EMPEZAR; primer plano de lo indicado; PESO precargado 58 (último) → dos toques reales de «+» → 60 |
+| 7 | 0:54.2–1:01.2 | Paso 7 · Repeticiones hechas | Se toca «7» (pedían 8) |
+| 8 | 1:01.2–1:08.2 | Paso 8 · Confirmar la serie | REGISTRAR SET 1 → primer plano de «Serie guardada ✓» mientras dura |
+| 9 | 1:08.2–1:23.3 | Paso 9 · Descanso | Descanso completo (acelerado y rotulado); «Saltar descanso» señalado sin tocarlo; al terminar, «Sets de hoy ✓ 60kg × 7» y «SET 2 de 4» |
+| 10 | 1:23.3–1:31.3 | Paso 10 · Terminar | Series restantes (acelerado), FINALIZAR ENTRENAMIENTO, resumen |
+| 11 | 1:31.3–1:40.0 | Paso 11 · Tu progreso | «2 de 3 días completados», Día 2 ✓; «Último», «🏆 PR» |
+| 12 | 1:40.0–1:50.2 | Paso 12 · Rutina en PDF | «Descargar rutina» → rutina para imprimir; placa iPhone/Android (se recaptura tras el fix del PDF) |
+| 13 | 1:50.2–1:58.8 | Paso 13 · ¿Te equivocaste? | Chat con el entrenador |
+| 14 | 1:58.8–2:01.3 | Cierre | Isotipo, «¡A entrenar!», marca, «¿Dudas? Escribile a tu entrenador por el chat.» |
 
 ## 2. Guion
 
@@ -76,7 +96,7 @@ Fuente única: `guion/guion.mjs`. Para grabar en persona: [`guion/NARRACION.md`]
 
 | # | Narración | Subtítulo |
 |---|---|---|
-| 0 | ¡Hola, hola! En dos minutos te muestro cómo entrenar con IronTrack. | ¡Hola! En 2 minutos te muestro cómo entrenar con IronTrack. |
+| 0 | Bienvenido a IronTrack. En dos minutos te enseño cómo registrar tus entrenamientos. | Bienvenido a IronTrack. En 2 minutos te enseño cómo registrar tus entrenamientos. |
 | 1 | Entrá con tu correo y la contraseña que te dio tu entrenador. | Entrá con tu email y la contraseña que te dio tu entrenador. |
 | 2 | Arriba, ves la semana activa, cuántos días completaste, y qué día te toca hoy. | Arriba: la semana activa, los días completados y el día de hoy. |
 | 3 | Tocá el día para ver los ejercicios. Cuatro por ocho son cuatro series de ocho repeticiones. Al lado, el peso y la pausa. | Tocá el día. 4×8 = 4 series de 8 repeticiones. Al lado, el peso y la pausa. |

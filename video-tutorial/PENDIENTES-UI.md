@@ -1,6 +1,8 @@
 # Pendientes de interfaz detectados durante el videotutorial
 
 **No se corrigieron** (instrucción del dueño): se documentan como tareas independientes, cada una para un PR propio si se aprueba.
+
+**En curso (autorizados por el dueño):** #1 → PR [#199](https://github.com/hernankreick/irontrack.k/pull/199) (`fix/pdf-rutina-ventana`) · #8 → PR [#200](https://github.com/hernankreick/irontrack.k/pull/200) (`fix/descanso-proximo`). Sin merge hasta la autorización del dueño.
 Medidos en Chromium 390×844 con datos ficticios; confirmar en iPhone real lo que dependa del dispositivo.
 
 | # | Problema | Dónde | Evidencia | Gravedad sugerida |

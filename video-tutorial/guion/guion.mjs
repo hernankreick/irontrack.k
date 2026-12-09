@@ -5,9 +5,9 @@
 //  - `chip`: rótulo superior «Paso N · tema».
 //  - `seg`: duración objetivo (s). La duración final de cada escena = max(seg, voz + 0,6 s).
 export const ESCENAS = [
-  { n: 0, id: "intro", chip: "IronTrack · Tutorial", seg: 4,
-    voz: "¡Hola, hola! En dos minutos te muestro cómo entrenar con IronTrack.",
-    sub: "¡Hola! En 2 minutos te muestro cómo entrenar con IronTrack." },
+  { n: 0, id: "intro", chip: "IronTrack · Tutorial", seg: 6.5,
+    voz: "Bienvenido a IronTrack. En dos minutos te enseño cómo registrar tus entrenamientos.",
+    sub: "Bienvenido a IronTrack. En 2 minutos te enseño cómo registrar tus entrenamientos." },
   { n: 1, id: "acceso", chip: "Paso 1 · Entrar", seg: 5.5,
     voz: "Entrá con tu correo y la contraseña que te dio tu entrenador.",
     sub: "Entrá con tu email y la contraseña que te dio tu entrenador." },
