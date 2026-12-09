@@ -55,7 +55,7 @@ export default function PdfRutinaDemo() {
       <div style={{ maxWidth: 900, margin: '0 auto' }}>
         <h1 style={{ fontSize: 18, margin: '0 0 4px' }}>Demo · PDF de rutina (4 a 8 semanas)</h1>
         <p style={{ fontSize: 12, color: C.muted, margin: '0 0 12px', lineHeight: 1.45 }}>
-          Rutinas ficticias, sin login ni datos reales. Es el documento real del exportador. En iPhone: “Abrir y guardar como PDF” abre el documento en una pestaña y el diálogo de impresión; ahí elegí Compartir → Guardar en Archivos (o “Imprimir” → pellizcar la vista previa para abrirla como PDF). Safari no descarga un .pdf directo desde la web.
+          Rutinas ficticias, sin login ni datos reales. Es el documento real del exportador. “Abrir y guardar como PDF” abre el documento en una pestaña nueva, sin descargar ningún archivo. Ahí tocá “Guardar como PDF / Imprimir”: en iPhone, Compartir → Guardar en Archivos (o enviala); en Android, elegí “Guardar como PDF” como impresora. Safari no descarga un .pdf directo desde la web.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
           <label style={{ flex: '1 1 200px', fontSize: 11, fontWeight: 700, letterSpacing: 0.5, color: C.muted }}>RUTINA

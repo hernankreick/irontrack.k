@@ -8,6 +8,7 @@
 // localStorage REAL no se lee ni se pisa, 0 pedidos externos salvo fuentes), el bundle de la demo sin Supabase, y los flujos del PR con los
 // componentes reales: 82,5 -> 82.5; scroll vertical/diagonal NO registra y el horizontal sí; Ajustes/Perfil/Historial abren y cierran (Escape y
 // fondo); fallo de red / respuesta nula / vacía NO muestran éxito y no persisten; éxito persiste; doble toque en Guardar = 1 sola creación.
+// Además (demo/pdf-rutina.html, exportador real): «Abrir y guardar como PDF» abre una pestaña, sin descarga del .html ni aviso de bloqueo.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -447,6 +448,64 @@ async function main() {
       await ctx.close();
     }
   }
+  // ── «Abrir y guardar como PDF» (demo/pdf-rutina.html: exportador REAL lib/routinePdfExport.js, rutinas ficticias) ──
+  // En el telefono: UNA pestaña con la rutina, NINGUNA descarga del .html y el aviso correcto (antes: descarga extra + «ventana bloqueada»).
+  // La pestaña trae «Guardar como PDF / Imprimir», que se oculta al imprimir; el documento conserva todas las semanas.
+  for (const colorScheme of ["dark", "light"]) {
+    for (const width of o.widths) {
+      const id = o.browser + ":" + colorScheme + "@" + width + ":pdf";
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme, acceptDownloads: true });
+      const externos = [];
+      await ctx.route("**/*", (route) => {
+        const u = new URL(route.request().url());
+        if (u.protocol === "blob:" || (u.hostname === "127.0.0.1" && String(u.port) === String(port))) return route.continue();
+        externos.push(route.request().method() + " " + u.hostname);
+        return route.abort();
+      });
+      // print() automatico de la pestaña: se reemplaza por un contador (headless no tiene dialogo de impresion).
+      await ctx.addInitScript(() => { window.__prints = 0; window.print = () => { window.__prints++; }; });
+      const page = await ctx.newPage();
+      const errores = [];
+      page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
+      const descargas = [];
+      const pestañas = [];
+      ctx.on("page", (p) => { if (p !== page) pestañas.push(p); });
+      page.on("download", (d) => descargas.push(d.suggestedFilename()));
+      await page.goto("http://127.0.0.1:" + port + "/demo/pdf-rutina.html", { waitUntil: "load" });
+      const flow = {};
+      await page.getByRole("button", { name: "Abrir y guardar como PDF" }).first().click();
+      await page.waitForTimeout(1500);
+      const aviso = await page.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((e) => e.innerText).join(" "));
+      flow.unaPestaña = pestañas.length === 1;
+      flow.sinDescargaHtml = descargas.length === 0;
+      flow.avisoCorrecto = /Abierto en una pestaña/.test(aviso) && !/bloquead/i.test(aviso);
+      if (pestañas[0]) {
+        const tab = pestañas[0];
+        await tab.waitForLoadState("load").catch(() => {});
+        await tab.waitForTimeout(300);
+        const d = await tab.evaluate(() => {
+          const b = [...document.querySelectorAll(".itpdf-acciones button")].find((x) => /Guardar como PDF/.test(x.textContent));
+          const r = b ? b.getBoundingClientRect() : null;
+          return { opener: window.opener === null, boton: !!b, alto: r ? r.height : 0, ancho: r ? r.width : 0, semanas: document.querySelectorAll(".itpdf-th").length, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
+        });
+        flow.pestañaSinOpener = d.opener;
+        flow.botonGuardarPdf = d.boton && d.alto >= 44;
+        flow.documentoConSemanas = d.semanas > 0;
+        if (d.boton) { await tab.click(".itpdf-acciones button"); }
+        flow.botonLlamaPrint = (await tab.evaluate(() => window.__prints)) >= 1;
+        await tab.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + "_pestaña.png") });
+        await tab.emulateMedia({ media: "print" });
+        flow.barraOcultaAlImprimir = await tab.evaluate(() => { const e = document.querySelector(".itpdf-acciones"); return !!e && getComputedStyle(e).display === "none"; });
+      }
+      Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
+      ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
+      const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
+      ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
+      resultados.push({ id, flow, externos: [...new Set(externos)], descargas, errores });
+      await ctx.close();
+    }
+  }
+
   await browser.close(); server.close();
   fs.writeFileSync(path.join(o.out, "summary.json"), JSON.stringify({ navegador: o.browser, resultados, failures, omitidas }, null, 2));
   for (const r of resultados) console.log(r.id, Object.entries(r.flow).map(([k, v]) => (v ? "ok " : "FALLA ") + k).join(" | "), "| externos(fuentes):", r.externos.length, "| red demo:", r.intentosDeRedDeLaDemo);
