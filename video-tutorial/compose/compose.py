@@ -214,17 +214,15 @@ def placa_cierre(im, t=10.0):
 
 
 def placa_pdf(im):
-    """Explicación del paso nativo (sin dibujar interfaces del sistema operativo)."""
+    """Respaldo de la escena 12 si no llega la grabación del iPhone: explica el paso nativo (sin dibujar interfaces del sistema)."""
     d = ImageDraw.Draw(im)
-    x0, y0, x1, y1 = 90, 1080, 990, 1590
+    x0, y0, x1, y1 = 90, 1080, 990, 1530
     d.rounded_rectangle((x0, y0, x1, y1), radius=36, fill=(15, 25, 42), outline=(52, 84, 140), width=3)
-    d.text((x0 + 44, y0 + 40), "Para guardarla o compartirla", font=font("ExtraBold", 44), fill=WHITE)
-    d.text((x0 + 44, y0 + 130), "iPhone", font=font("ExtraBold", 40), fill=BLUE_L)
-    for i, t in enumerate(["En el menú para imprimir, usá Compartir:", "guardala en Archivos o enviala por WhatsApp."]):
-        d.text((x0 + 44, y0 + 186 + i * 50), t, font=font("Medium", 36), fill=(226, 232, 240))
-    d.text((x0 + 44, y0 + 320), "Android", font=font("ExtraBold", 40), fill=BLUE_L)
-    for i, t in enumerate(["En Imprimir, elegí la impresora", "«Guardar como PDF» y tocá descargar."]):
-        d.text((x0 + 44, y0 + 376 + i * 50), t, font=font("Medium", 36), fill=(226, 232, 240))
+    d.text((x0 + 44, y0 + 40), "Se abre Compartir", font=font("ExtraBold", 44), fill=WHITE)
+    for i, t in enumerate(["Elegí «Guardar en Archivos»", "o mandala por WhatsApp o Mail."]):
+        d.text((x0 + 44, y0 + 120 + i * 50), t, font=font("Medium", 36), fill=(226, 232, 240))
+    d.text((x0 + 44, y0 + 260), "¿La querés en papel?", font=font("ExtraBold", 40), fill=BLUE_L)
+    d.text((x0 + 44, y0 + 316), "Tocá «Imprimir rutina».", font=font("Medium", 36), fill=(226, 232, 240))
 
 
 # ------------------------------------------------------------------ cámara
@@ -300,8 +298,9 @@ def modo_hoja(a):
         prin = [x for x in e["stills"] if x["name"] == "principal"]
         st = prin[-1] if prin else (e["stills"][-1] if e["stills"] else None)
         app = Image.open(os.path.join(a.captura, st["file"])).convert("RGB") if st else Image.new("RGB", (VW * DSF, VH * DSF), APP_BG)
-        if e["id"] == "pdf" and e.get("extra"):
-            app = Image.open(os.path.join(a.captura, e["extra"][0]["file"])).convert("RGB")
+        doc = [x for x in e.get("extra", []) if x.get("name") == "documento" and x.get("file", "").endswith(".png")]
+        if e["id"] == "pdf" and doc:  # capturas anteriores a #199 (pestaña de impresión)
+            app = Image.open(os.path.join(a.captura, doc[0]["file"])).convert("RGB")
             e = dict(e, cams=[{"t": 0, "cx": VW / 2, "cy": VH * 0.32, "s": 1000 / VW}], events=[{"name": "pdf", "t": -5}])
         tt = (st["t"] + 0.95) if st else D
         if e["id"] == "intro":

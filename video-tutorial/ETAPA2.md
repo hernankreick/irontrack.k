@@ -18,6 +18,11 @@ Para la etapa 3 (después del merge de #199, con autorización):
 - `capture.mjs` (`pdf`): tocar «Descargar PDF» en lugar de «Descargar rutina» y capturar el PDF generado (sus páginas se rasterizan a imagen para el plano «el PDF abierto»).
 - La hoja **Compartir** es del sistema (iOS/Android) y Chromium no la muestra. **Decisión del dueño:** grabación real en su iPhone (Compartir → «Guardar en Archivos» → PDF abierto), con la demo de datos ficticios. Instrucciones: [`guion/GRABACION-IPHONE-ESCENA12.md`](guion/GRABACION-IPHONE-ESCENA12.md). Reemplaza la placa de impresión de `compose.py` (`placa_pdf`).
 - Escena 9 (descanso): se recaptura sin cambios de guion cuando se fusione #200 (el «Próximo:» corregido sale de la app).
+- **Preparado (ensayo de captura con main + #199 + #200, datos ficticios):**
+  - `capture.mjs` (`pdf`): toca «Descargar PDF» con Compartir simulado (como en el iPhone), guarda el PDF que entrega la app (`IronTrack_Fuerza-Bloque-1_Martina-Demo_4-semanas.pdf`, 3 páginas, PDF válido) y, cuando el aviso desaparece, señala «Imprimir rutina» sin tocarlo.
+  - Escena 9: el ensayo ya muestra «Próximo: Sentadilla con barra · serie 2 de 4».
+  - `compose.py`: la placa de la escena 12 explica el flujo nuevo (Compartir → «Guardar en Archivos»; en papel, «Imprimir rutina»). Es el respaldo si no llega la grabación del iPhone. Ya no usa la pestaña de impresión como imagen.
+  - Pendiente: insertar la grabación del iPhone desde el evento `pdf` (cuando llegue el archivo) y la captura definitiva de las escenas 9 y 12 (tras el merge de #200).
 
 ## Cambios de la revisión 4
 

@@ -313,23 +313,42 @@ const ACCIONES = {
   },
 
   async pdf(rec, page, D) {
-    const btn = page.getByRole("button", { name: /Descargar rutina/i });
+    // PR #199: «Descargar PDF» genera el .pdf en el teléfono y abre Compartir. Chromium no tiene la hoja Compartir:
+    // aquí se captura el toque (y se comprueba que sale un .pdf real); la hoja Compartir y «Guardar en Archivos»
+    // vienen de la grabación del dueño en su iPhone (guion/GRABACION-IPHONE-ESCENA12.md), que se inserta al componer
+    // a partir del evento «pdf». «Imprimir rutina» se señala al final, sin tocarlo.
+    const btn = page.getByRole("button", { name: /Descargar PDF/i });
+    const imp = page.getByRole("button", { name: /Imprimir rutina/i });
     const b = await box(btn); await ring(page, b); rec.cam(b, 2.4); await sleep(page, D * 0.2);
     await clearRings(page);
-    const popP = page.context().waitForEvent("page", { timeout: 8000 }).catch(() => null);
+    // Como en el iPhone: el navegador ofrece Compartir con archivos. Chromium no lo tiene, así que se simula y el archivo
+    // que la app entrega se guarda (comprueba que es el PDF real); el aviso es el mismo que ve el alumno en el teléfono.
+    await page.evaluate(() => {
+      window.__vtPdf = null;
+      navigator.canShare = (d) => !!(d && d.files && d.files.length);
+      navigator.share = async (d) => {
+        const f = d.files[0]; const u8 = new Uint8Array(await f.arrayBuffer());
+        let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+        window.__vtPdf = { name: f.name, type: f.type, b64: btoa(s) };
+      };
+    });
     await btn.tap(); rec.ev("pdf");
-    const pop = await popP;
-    if (pop) {
-      await pop.waitForLoadState().catch(() => {}); await pop.waitForTimeout(1200);
-      const file = "still-12-documento.png";
-      await pop.screenshot({ path: path.join(rec.out, file) });
-      rec.cur.extra.push({ name: "documento", file, t: rec.now() - rec.cur.t0 });
-      await pop.close();
+    let compartido = null;
+    for (let k = 0; k < 40 && !compartido; k++) { await page.waitForTimeout(100); compartido = await page.evaluate(() => window.__vtPdf); }
+    if (compartido) {
+      const file = "pdf-12-" + compartido.name.replace(/[^\w.-]/g, "_");
+      fs.writeFileSync(path.join(rec.out, file), Buffer.from(compartido.b64, "base64"));
+      rec.cur.extra.push({ name: "pdf", file, type: compartido.type, t: rec.now() - rec.cur.t0 });
+    } else {
+      rec.cur.extra.push({ name: "pdf-sin-compartir", t: rec.now() - rec.cur.t0 });
     }
-    await page.bringToFront();
-    rec.cam("full");
     await rec.still();
-    await sleep(page, Math.max(1, D * 0.5));
+    // El aviso «PDF listo…» se va solo; recién entonces se señala «Imprimir rutina» (sin taparlo).
+    for (let k = 0; k < 45 && await page.getByText(/PDF listo para guardar o compartir/).count(); k++) await page.waitForTimeout(100);
+    const p = await box(imp).catch(() => null);
+    if (p) { await ring(page, p); rec.cam(p, 2.4); rec.ev("imprimir:visible"); }
+    await rec.still("imprimir");
+    await sleep(page, Math.max(1, D * 0.4)); await clearRings(page);
   },
 
   async chat(rec, page, D) {
