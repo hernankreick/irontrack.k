@@ -33,7 +33,7 @@ await test("la demo usa el exportador REAL y no alcanza App, el cliente de datos
 await test("rutinas ficticias de 4, 5, 6, 7 y 8 semanas disponibles en el selector, con datos sin personas reales", async () => {
   const D = await import(pathToFileURL(path.join(ROOT, "components/demo/pdfRutinaDemoData.js")).href);
   const ids = D.RUTINAS_DEMO.map((x) => x.id);
-  for (const id of ["4", "5", "6", "7", "8", "mixta", "borde", "larga"]) assert.ok(ids.includes(id), id);
+  for (const id of ["4", "5", "6", "7", "8", "10", "mixta", "borde", "larga", "larga10"]) assert.ok(ids.includes(id), id);
   for (const n of [4, 5, 6, 7, 8]) {
     const r = D.RUTINAS_DEMO.find((x) => x.id === String(n)).build();
     r.days.forEach((d) => [].concat(d.warmup, d.exercises).forEach((e) => assert.equal(e.weeks.length, n)));

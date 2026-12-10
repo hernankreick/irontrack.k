@@ -8,7 +8,8 @@
 // localStorage REAL no se lee ni se pisa, 0 pedidos externos salvo fuentes), el bundle de la demo sin Supabase, y los flujos del PR con los
 // componentes reales: 82,5 -> 82.5; scroll vertical/diagonal NO registra y el horizontal sí; Ajustes/Perfil/Historial abren y cierran (Escape y
 // fondo); fallo de red / respuesta nula / vacía NO muestran éxito y no persisten; éxito persiste; doble toque en Guardar = 1 sola creación.
-// Además (demo/pdf-rutina.html, exportador real): «Abrir y guardar como PDF» abre una pestaña, sin descarga del .html ni aviso de bloqueo.
+// Además (demo/pdf-rutina.html, botones reales): «Descargar PDF» entrega un .pdf válido (descarga directa, o la hoja «Compartir» con un File
+// application/pdf si el navegador la ofrece), sin pestañas ni .html; «Imprimir rutina» abre una pestaña, sin descarga del .html ni aviso de bloqueo.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -448,7 +449,7 @@ async function main() {
       await ctx.close();
     }
   }
-  // ── «Abrir y guardar como PDF» (demo/pdf-rutina.html: exportador REAL lib/routinePdfExport.js, rutinas ficticias) ──
+  // ── «Imprimir rutina» (demo/pdf-rutina.html: exportador REAL lib/routinePdfExport.js, rutinas ficticias) ──
   // En el telefono: UNA pestaña con la rutina, NINGUNA descarga del .html y el aviso correcto (antes: descarga extra + «ventana bloqueada»).
   // La pestaña trae «Guardar como PDF / Imprimir», que se oculta al imprimir; el documento conserva todas las semanas.
   for (const colorScheme of ["dark", "light"]) {
@@ -473,7 +474,7 @@ async function main() {
       page.on("download", (d) => descargas.push(d.suggestedFilename()));
       await page.goto("http://127.0.0.1:" + port + "/demo/pdf-rutina.html", { waitUntil: "load" });
       const flow = {};
-      await page.getByRole("button", { name: "Abrir y guardar como PDF" }).first().click();
+      await page.getByRole("button", { name: "Imprimir rutina" }).first().click();
       await page.waitForTimeout(1500);
       const aviso = await page.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((e) => e.innerText).join(" "));
       flow.unaPestaña = pestañas.length === 1;
@@ -502,6 +503,87 @@ async function main() {
       const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
       ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
       resultados.push({ id, flow, externos: [...new Set(externos)], descargas, errores });
+      await ctx.close();
+    }
+  }
+
+  // ── «Descargar PDF» (demo/pdf-rutina.html: generador REAL lib/routinePdfFile.js, rutina ficticia de 10 semanas) ──
+  // Sin Web Share (navegador de escritorio / sin soporte): descarga DIRECTA de un .pdf válido, sin pestañas, sin .html y con el aviso correcto.
+  // Con Web Share de archivos (simulado como en iPhone/Android): la hoja «Compartir» recibe UN File application/pdf; nada se descarga.
+  for (const modo of ["descarga", "compartir"]) {
+    for (const width of o.widths) {
+      const id = o.browser + ":" + modo + "@" + width + ":pdf-archivo";
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: "dark", acceptDownloads: true });
+      const externos = [];
+      await ctx.route("**/*", (route) => {
+        const u = new URL(route.request().url());
+        if (u.protocol === "blob:" || (u.hostname === "127.0.0.1" && String(u.port) === String(port))) return route.continue();
+        externos.push(route.request().method() + " " + u.hostname);
+        return route.abort();
+      });
+      await ctx.addInitScript((m) => {
+        window.__prints = 0; window.print = () => { window.__prints++; };
+        window.__compartidos = [];
+        if (m === "compartir") {
+          navigator.canShare = (d) => !!(d && d.files && d.files.length && d.files.every((f) => f instanceof File));
+          navigator.share = async (d) => {
+            const f = d.files[0];
+            const head = new TextDecoder("latin1").decode(new Uint8Array(await f.slice(0, 8).arrayBuffer()));
+            window.__compartidos.push({ name: f.name, type: f.type, size: f.size, head });
+          };
+        } else {
+          try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) {}
+        }
+      }, modo);
+      const page = await ctx.newPage();
+      const errores = [];
+      page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
+      const pestañas = [];
+      ctx.on("page", (p) => { if (p !== page) pestañas.push(p); });
+      const descargas = [];
+      page.on("download", (d) => descargas.push(d));
+      await page.goto("http://127.0.0.1:" + port + "/demo/pdf-rutina.html", { waitUntil: "load" });
+      await page.selectOption('select[aria-label="Rutina"]', "10");
+      await page.waitForTimeout(300);
+      const flow = {};
+      const btn = page.getByRole("button", { name: /Descargar PDF/ }).first();
+      const bb = await btn.boundingBox();
+      const bp = await page.getByRole("button", { name: "Imprimir rutina" }).first().boundingBox();
+      flow.botonesMin44 = !!bb && !!bp && bb.height >= 44 && bp.height >= 44 && bp.y > bb.y;
+      const externosAntes = externos.length;
+      await btn.tap();
+      await page.waitForTimeout(1500);
+      flow.generadoSinRed = externos.length === externosAntes; // el PDF se arma en el dispositivo: ningún pedido externo al tocar
+      const aviso = await page.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((e) => e.innerText).join(" "));
+      flow.sinPestañas = pestañas.length === 0;
+      flow.sinImpresion = (await page.evaluate(() => window.__prints)) === 0;
+      if (modo === "descarga") {
+        flow.unaDescarga = descargas.length === 1;
+        const d = descargas[0];
+        const nombre = d ? d.suggestedFilename() : "";
+        flow.nombrePdf = nombre === "IronTrack_Fuerza-base-10-semanas_Alumno-Demo.pdf";
+        if (d) {
+          const dest = path.join(o.out, id.replace(/[:@]/g, "_") + ".pdf");
+          await d.saveAs(dest);
+          const buf = fs.readFileSync(dest);
+          flow.archivoEsPdf = buf.slice(0, 5).toString("latin1") === "%PDF-" && /%%EOF\s*$/.test(buf.slice(-16).toString("latin1"));
+          const t = spawnSync("pdftotext", ["-layout", dest, "-"], { encoding: "utf8" });
+          if (t.error) omitidas.push(id + ": contenido del PDF descargado (pdftotext no instalado)");
+          else flow.pdfConTodasLasSemanas = t.status === 0 && [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every((w) => new RegExp("SEM " + w + "\\b").test(t.stdout)) && /Sentadilla goblet/.test(t.stdout) && /Dominadas asistidas/.test(t.stdout);
+        }
+        flow.avisoCorrecto = /PDF descargado: IronTrack_Fuerza-base-10-semanas_Alumno-Demo\.pdf/.test(aviso) && !/bloquead|pestaña/i.test(aviso);
+      } else {
+        const c = await page.evaluate(() => window.__compartidos);
+        flow.hojaCompartirConPdf = c.length === 1 && c[0].type === "application/pdf" && /\.pdf$/.test(c[0].name) && c[0].size > 1000 && c[0].head.startsWith("%PDF-");
+        flow.sinDescarga = descargas.length === 0;
+        flow.avisoCorrecto = /PDF listo para guardar o compartir/.test(aviso);
+      }
+      await page.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + ".png") });
+      Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
+      ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
+      const noFuentesPdf = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
+      ok(noFuentesPdf.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentesPdf));
+      resultados.push({ id, flow, externos: [...new Set(externos)], descargas: descargas.map((d) => d.suggestedFilename()), errores });
       await ctx.close();
     }
   }

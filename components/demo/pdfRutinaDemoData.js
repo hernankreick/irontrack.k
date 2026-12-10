@@ -105,7 +105,9 @@ export const RUTINAS_DEMO = [
   { id: '6', label: '6 semanas', build: () => rutinaDeSemanas(6) },
   { id: '7', label: '7 semanas', build: () => rutinaDeSemanas(7) },
   { id: '8', label: '8 semanas', build: () => rutinaDeSemanas(8) },
+  { id: '10', label: '10 semanas', build: () => rutinaDeSemanas(10) },
   { id: 'mixta', label: 'Mixta (4 a 10 sem.)', build: rutinaMixta },
   { id: 'borde', label: 'Casos borde', build: rutinaBorde },
   { id: 'larga', label: 'Larga (5 días, 8 sem.)', build: () => rutinaLarga(8) },
+  { id: 'larga10', label: 'Larga (5 días, 10 sem.)', build: () => rutinaLarga(10) },
 ];
