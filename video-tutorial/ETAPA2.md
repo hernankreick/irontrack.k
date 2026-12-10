@@ -12,7 +12,9 @@ Este proyecto no modificó la app, Supabase ni Vercel. Las correcciones van en r
 | Duración | **121,3 s** (la apertura nueva suma 1,5 s). Sigue en torno a los dos minutos. |
 | Narración propia | Se conserva: [`guion/NARRACION.md`](guion/NARRACION.md) actualizado con la nueva apertura (`00-intro`). |
 | Estética, 1080×1920, subtítulos, toques | Sin cambios respecto de la revisión 3. |
-| Muestra | [`entregables/etapa2/muestra-apertura-cierre.mp4`](entregables/etapa2/muestra-apertura-cierre.mp4) (9,1 s, 1080×1920): apertura nueva y cierre con la voz ald. No es el video definitivo. Como en la revisión 3, la placa de apertura no lleva subtítulo (la placa dice «Tutorial para alumnos · Cómo registrar tu entrenamiento»). |
+| Muestra | [`entregables/etapa2/muestra-apertura-cierre.mp4`](entregables/etapa2/muestra-apertura-cierre.mp4) (9,1 s, 1080×1920): apertura nueva y cierre con la voz ald. No es el video definitivo. |
+| Subtítulo de la apertura | La frase de bienvenida ahora se subtitula (accesibilidad sin sonido), en dos páginas sobre la franja inferior: «Bienvenido a IronTrack.» y «En 2 minutos te enseño cómo registrar tus entrenamientos.» |
+| Duración aprobada | 121,3 s (aprobada por el dueño). |
 
 ### Correcciones de la app (fuera de este proyecto)
 

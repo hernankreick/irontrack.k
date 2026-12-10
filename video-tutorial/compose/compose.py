@@ -277,7 +277,8 @@ def cuadro(esc_meta, guion, app, t, sub=True, dur=None, org=(0.0, 0.0, DSF)):
         evs = {e["name"]: e["t"] for e in evl}
         if esc_meta["id"] == "pdf" and "pdf" in evs and t >= evs["pdf"] + 1.0:
             placa_pdf(im)
-    if sub and esc_meta["id"] != "intro" and gid.get("sub"):
+    # La apertura también lleva subtítulo (accesibilidad sin sonido); va en la franja inferior, debajo de la placa.
+    if sub and gid.get("sub"):
         pags = paginas_sub(gid["sub"], dur or 8)
         txt = pags[0][1]
         for t0, p in pags:
