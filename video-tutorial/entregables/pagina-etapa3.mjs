@@ -1,4 +1,4 @@
-// Genera entregables/etapa3/index.html: entrega del video preliminar (sin voz) con guion, subtítulos, grabación del iPhone e informe.
+// Genera entregables/etapa3/index.html: entrega del corte final sin voz con guion, subtítulos, cómo incorporar la voz e informe.
 // Uso: node video-tutorial/entregables/pagina-etapa3.mjs <qa.json>
 // Lee de entregables/etapa3/: tiempos.json (inicio/fin de cada escena en el video) e IronTrack-tutorial-alumno.srt.
 import fs from "node:fs";
@@ -21,7 +21,7 @@ const PANT = {
   descanso: "Descanso acelerado y rotulado con «Próximo: Sentadilla con barra · serie 2 de 4»; «Saltar descanso» señalado sin tocarlo; en 0:00 se cierra solo; «Sets de hoy» y «SET 2 de 4».",
   completar: "Series restantes en cámara rápida (rotulado), FINALIZAR ENTRENAMIENTO y resumen.",
   progreso: "«2 de 3 días completados»; Día 2 completado.",
-  pdf: "Toque en «Descargar PDF»; después, tu grabación del iPhone: Compartir, «Guardar en Archivos» y el PDF abierto. Hasta que llegue, una placa explica el paso.",
+  pdf: "Toque en «Descargar PDF» (botón resaltado) y el aviso «PDF listo para guardar o compartir».",
   chat: "Chat con el entrenador.",
   cierre: "Isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.»",
 };
@@ -33,13 +33,13 @@ const V = "IronTrack-tutorial-alumno-preliminar-sin-voz.mp4";
 const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IronTrack · videotutorial preliminar</title>
-<meta name="claude:search" content="Entrega del videotutorial vertical para alumnos de una app de entrenamiento: video preliminar con subtítulos y sin narración, guion de narración por escena, subtítulos SRT, instrucciones para grabar la pantalla del iPhone e informe de calidad. Interfaz oscura azul pensada para el teléfono.">
+<meta name="claude:search" content="Entrega del videotutorial vertical para alumnos de una app de entrenamiento: corte final con subtítulos y sin narración, guion de narración por escena, cómo incorporar la voz, subtítulos SRT e informe de calidad. Interfaz oscura azul pensada para el teléfono.">
 <style>
 /* VOICE: entrega de estudio, sobria y precisa
    IDEA: el pliego de entrega de una productora: el corte, su guion y su control de calidad
    PICTURE: el video vertical en su marco de teléfono, arriba de todo
    COLOUR and TYPE: azul noche de la marca, azul eléctrico de acento; Barlow Condensed (marca) + Inter
-   LAYOUT: una columna; video y datos clave primero, luego guion, iPhone, subtítulos e informe */
+   LAYOUT: una columna; video y datos clave primero, luego guion, voz, subtítulos e informe */
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Inter:wght@400;600;700&display=swap");
 :root{color-scheme:light dark;--bg:light-dark(#f4f7fc,#0b1220);--card:light-dark(#fff,#111b2e);--ink:light-dark(#0b1220,#e8eefc);--mut:light-dark(#4b5a74,#9fb0cf);--line:light-dark(#d7e0ef,#22324d);--acc:#2563eb;--acc2:light-dark(#1d4ed8,#60a5fa);--ok:light-dark(#15803d,#4ade80);--obs:light-dark(#b45309,#fbbf24);--no:light-dark(#b91c1c,#f87171)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -73,27 +73,24 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
 <section class="band top">
   <div class="phone"><video controls playsinline preload="metadata" poster="poster.jpg" src="${V}"></video></div>
   <div>
-    <h1>Videotutorial del alumno · <span>versión preliminar</span></h1>
-    <p>Corte completo con la interfaz real de IronTrack (main <b>1a8e26e</b>, con #199 y #200) y datos ficticios. Lleva subtítulos grabados y <b>no tiene narración</b>, mientras definimos la voz. La escena 12 muestra una placa provisoria hasta que llegue tu grabación del iPhone.</p>
+    <h1>Videotutorial del alumno · <span>corte final sin voz</span></h1>
+    <p>Corte completo con la interfaz real de IronTrack (main <b>1a8e26e</b>, con #199 y #200) y datos ficticios. Lleva subtítulos grabados y <b>no tiene narración</b>, mientras definimos la voz. Es el corte final: solo falta incorporar la voz.</p>
     <div class="kv"><div><b>2:01.6</b><span>duración (121,6 s)</span></div><div><b>1080×1920</b><span>vertical, 30 fps</span></div><div><b>H.264 · AAC</b><span>High 4.0, faststart</span></div><div><b>16,8 MB</b><span>iPhone y WhatsApp</span></div></div>
     <div class="btns"><button id="dv">Guardar el video</button><button id="ds" class="sec">Guardar subtítulos (.srt)</button><button id="cs" class="sec">Copiar subtítulos</button></div>
     <div id="msg" role="status"></div>
     <p class="mut">Si «Guardar» no está disponible en tu navegador, mantené apretado el video y elegí «Guardar video», o abrilo con <a class="btn sec" style="min-height:0;padding:2px 8px" href="${V}">el archivo directo</a>.</p>
   </div>
 </section>
-<section class="band" style="padding-top:0"><nav class="scroll" aria-label="Secciones"><a href="#guion">Guion por escena</a><a href="#iphone">Grabación del iPhone</a><a href="#srt">Subtítulos SRT</a><a href="#calidad">Informe de calidad</a><a href="#hojas">Hojas de contactos</a></nav></section>
+<section class="band" style="padding-top:0"><nav class="scroll" aria-label="Secciones"><a href="#guion">Guion por escena</a><a href="#voz">Incorporar la voz</a><a href="#srt">Subtítulos SRT</a><a href="#calidad">Informe de calidad</a><a href="#hojas">Hojas de contactos</a></nav></section>
 <section class="band" id="guion"><h2>Guion definitivo de narración</h2>
 <p>Una fila por escena, con el tiempo exacto en el video. Para grabar la voz en persona: un archivo por escena (<code>00-intro</code>, <code>01-acceso</code>…), 1 s de silencio antes y después, ritmo tranquilo. Cada texto entra en su escena con la voz de referencia; si te pasás, se puede decir menos (el subtítulo acompaña).</p>
 <table class="stack"><thead><tr><th>#</th><th>Tiempo</th><th>Qué se ve</th><th>Narración</th><th>Subtítulo</th></tr></thead><tbody>
 ${guion}
 </tbody></table>
 <h3>Pronunciación</h3><p>Voseo con acento final: tocá, entrá, marcá, leé, repetí, elegí, ajustalo, mandala, avisale. «4×8» se dice «cuatro por ocho». Los nombres de los botones se dicen tal cual: «Registrar set», «Saltar descanso», «Sets de hoy», «Finalizar entrenamiento», «Descargar PDF», «Imprimir rutina».</p></section>
-<section class="band" id="iphone"><h2>Grabación de la escena 12 en tu iPhone</h2>
-<p>La hoja Compartir es del sistema y solo se puede grabar en el teléfono. Tu grabación entra en <b>1:42.6–1:50.6</b>, justo después del toque en «Descargar PDF» de la captura automática.</p>
-<h3>Antes de grabar</h3><ol><li>Activá <b>No molestar</b>.</li><li>Desactivá las sugerencias de contactos en Compartir: Ajustes → Siri (o Siri y Buscar) → «Sugerencias al compartir». Si no se puede, avisame y las difumino al componer.</li><li>Creá en Archivos una carpeta vacía, por ejemplo «IronTrack demo», en «En mi iPhone».</li><li>Usá solo datos ficticios: la demo del PDF, sin login de IronTrack ni de Vercel: <a href="https://claude.ai/artifact/3iZ9frtnxuv3zwgxoP4nSZ">demo del PDF</a>. Si ahí «Descargar PDF» no abre Compartir, usá la demo de la Preview de #199, donde ya lo validaste.</li><li>En el Centro de control, mantené apretado el botón de grabar y dejá el <b>micrófono desactivado</b>.</li></ol>
-<h3>Cómo grabar</h3><ol><li>Abrí la demo en Safari y elegí la rutina «4 semanas».</li><li>Iniciá la grabación de pantalla y esperá la cuenta regresiva.</li><li>Quedate quieto 1 s y tocá <b>«Descargar PDF»</b>. Cuando aparezca Compartir, esperá 1 s para que se lea.</li><li>Tocá <b>«Guardar en Archivos»</b>, elegí la carpeta «IronTrack demo» y tocá <b>Guardar</b>.</li><li>Abrí Archivos, entrá a la carpeta y tocá el PDF: mostrá la primera página 2 s y deslizá despacio hasta la tabla de semanas.</li><li>Detené la grabación.</li></ol>
-<p>Material ideal: 12 a 20 s, en vertical y sin zoom de pantalla. Mandá el archivo tal cual sale de Fotos (.mov o .mp4). Se recorta o se acelera lo que sobre sin cortar texto y la duración total no cambia.</p></section>
-<section class="band" id="srt"><h2>Subtítulos SRT</h2><p>Los mismos textos y tiempos que los grabados en el video (23 subtítulos). Sirven para YouTube, Drive o un reproductor que los muestre aparte.</p>
+<section class="band" id="voz"><h2>Incorporar la voz</h2>
+<ol><li>Grabá un archivo por escena con el texto de la columna «Narración», con el nombre de su número: <code>00-intro</code>, <code>01-acceso</code> … <code>14-cierre</code> (.m4a de Notas de voz, sin editar).</li><li>Dejá 1 s de silencio antes y después; cada frase tiene que entrar en el tiempo de su escena.</li><li>Con los archivos en una carpeta, la composición final es un solo comando: <code>video-tutorial/componer-final.sh &lt;carpeta&gt;</code>. Mezcla la voz a −16 LUFS, conserva subtítulos, tiempos e imagen, y genera el .mp4 y el .srt.</li></ol></section>
+<section class="band" id="srt"><h2>Subtítulos SRT</h2><p>Los mismos textos y tiempos que los grabados en el video (22 subtítulos). Sirven para YouTube, Drive o un reproductor que los muestre aparte.</p>
 <pre id="srttxt">${e(SRT)}</pre></section>
 <section class="band" id="calidad"><h2>Informe de calidad audiovisual</h2>
 <table class="stack"><thead><tr><th>Control</th><th>Resultado</th><th>Estado</th></tr></thead><tbody>

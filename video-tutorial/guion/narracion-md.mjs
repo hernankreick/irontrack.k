@@ -17,7 +17,7 @@ const PANTALLA = {
   descanso: "Temporizador de descanso (acelerado) con «Próximo: Sentadilla con barra · serie 2 de 4»; se señala «Saltar descanso» sin tocarlo; en 0:00 se cierra solo («¡Pausa lista!»); «Sets de hoy» y «SET 2 de 4».",
   completar: "Resto de las series (acelerado), FINALIZAR ENTRENAMIENTO, resumen.",
   progreso: "Plan: «2 de 3 días completados», Día 2 completado.",
-  pdf: "Toque en «Descargar PDF»; hoja Compartir con «Guardar en Archivos»; el PDF abierto; se señala «Imprimir rutina».",
+  pdf: "Toque en «Descargar PDF» (botón resaltado) en la app.",
   chat: "Chat con el entrenador.",
   cierre: "Placa de cierre: isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.»",
 };

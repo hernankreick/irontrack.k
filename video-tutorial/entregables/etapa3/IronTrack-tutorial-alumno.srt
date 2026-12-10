@@ -75,17 +75,13 @@ El día queda completo.
 En cada ejercicio ves tu última marca y tu récord.
 
 20
-00:01:40,419 --> 00:01:47,521
-«Descargar PDF» → Compartir → «Guardar en Archivos» (o WhatsApp).
+00:01:40,419 --> 00:01:50,581
+Con «Descargar PDF» bajás tu rutina al teléfono para tenerla siempre a mano.
 
 21
-00:01:47,521 --> 00:01:50,581
-En papel: «Imprimir rutina».
-
-22
 00:01:50,581 --> 00:01:53,778
 Una serie registrada no se edita.
 
-23
+22
 00:01:53,778 --> 00:01:59,106
 Si te equivocaste, avisale a tu entrenador por el chat.

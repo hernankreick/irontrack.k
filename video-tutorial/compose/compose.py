@@ -215,18 +215,6 @@ def placa_cierre(im, t=10.0):
     im.paste(capa, (0, 0), capa)
 
 
-def placa_pdf(im):
-    """Respaldo de la escena 12 si no llega la grabación del iPhone: explica el paso nativo (sin dibujar interfaces del sistema)."""
-    d = ImageDraw.Draw(im)
-    x0, y0, x1, y1 = 90, 1080, 990, 1530
-    d.rounded_rectangle((x0, y0, x1, y1), radius=36, fill=(15, 25, 42), outline=(52, 84, 140), width=3)
-    d.text((x0 + 44, y0 + 40), "Se abre Compartir", font=font("ExtraBold", 44), fill=WHITE)
-    for i, t in enumerate(["Elegí «Guardar en Archivos»", "o mandala por WhatsApp o Mail."]):
-        d.text((x0 + 44, y0 + 120 + i * 50), t, font=font("Medium", 36), fill=(226, 232, 240))
-    d.text((x0 + 44, y0 + 260), "¿La querés en papel?", font=font("ExtraBold", 40), fill=BLUE_L)
-    d.text((x0 + 44, y0 + 316), "Tocá «Imprimir rutina».", font=font("Medium", 36), fill=(226, 232, 240))
-
-
 # ------------------------------------------------------------------ cámara
 def ease(x):
     x = min(max(x, 0.0), 1.0)
@@ -303,9 +291,6 @@ def cuadro(esc_meta, guion, app, t, sub=True, dur=None, org=(0.0, 0.0, DSF), t_s
         evl = esc_meta.get("events", [])
         if any(a <= t <= b + 0.3 for nom in ("acelerado", "timelapse") for a, b in ventanas_evento(evl, nom)):
             rotulo(im, "» Acelerado")
-        evs = {e["name"]: e["t"] for e in evl}
-        if esc_meta["id"] == "pdf" and "pdf" in evs and t >= evs["pdf"] + 1.0:
-            placa_pdf(im)
     # La apertura también lleva subtítulo (accesibilidad sin sonido); va en la franja inferior, debajo de la placa.
     if sub and gid.get("sub"):
         pags = paginas_sub(gid["sub"], dur or 8)
