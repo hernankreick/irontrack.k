@@ -17,7 +17,7 @@ const PANTALLA = {
   descanso: "Temporizador de descanso (acelerado), «Saltar descanso», «Sets de hoy».",
   completar: "Resto de las series (acelerado), FINALIZAR ENTRENAMIENTO, resumen.",
   progreso: "Plan: «2 de 3 días completados», Día 2 ✓.",
-  pdf: "Toque en «Descargar rutina»; rutina lista para imprimir; placa iPhone/Android.",
+  pdf: "Toque en «Descargar PDF»; hoja Compartir con «Guardar en Archivos»; el PDF abierto; se señala «Imprimir rutina».",
   chat: "Chat con el entrenador.",
   cierre: "Placa de cierre: isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.»",
 };
@@ -49,8 +49,8 @@ for (const { e, t0, max } of filas) {
 md += `
 ## Pronunciación
 
-- Voseo: **tocá, entrá, marcá, revisá, leé, repetí, elegí, escribilo, compartila, guardala, avisale** (acento en la última sílaba).
-- «4×8» se dice «cuatro por ocho». «Registrar set», «Saltar descanso», «Sets de hoy», «Finalizar entrenamiento» y «Descargar rutina» son los nombres de los botones: decilos tal cual.
+- Voseo: **tocá, entrá, marcá, revisá, leé, repetí, elegí, escribilo, compartila, guardala, mandala, avisale** (acento en la última sílaba).
+- «4×8» se dice «cuatro por ocho». «Registrar set», «Saltar descanso», «Sets de hoy», «Finalizar entrenamiento», «Descargar PDF» e «Imprimir rutina» son los nombres de los botones: decilos tal cual.
 - «IronTrack»: como se pronuncie en tu marca (por ejemplo, «áiron trak»).
 `;
 fs.writeFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "NARRACION.md"), md);

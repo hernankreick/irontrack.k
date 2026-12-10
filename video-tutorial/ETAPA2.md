@@ -1,7 +1,22 @@
-# Videotutorial del alumno · Etapa 2 (preproducción) · revisión 4
+# Videotutorial del alumno · Etapa 2 (preproducción) · revisión 5
 
 Estado: **revisión 3 aprobada** (estética, resolución 1080×1920, subtítulos e indicadores de toque). El video definitivo **no** se produjo: espera la aprobación y el merge de las dos correcciones de la app (abajo).
 Este proyecto no modificó la app, Supabase ni Vercel. Las correcciones van en ramas y PR propios, sin merge.
+
+## Cambios de la revisión 5 (escena 12: descarga directa del PDF)
+
+El dueño validó en su iPhone (Safari) la descarga directa del PDF del PR [#199](https://github.com/hernankreick/irontrack.k/pull/199): archivo PDF real, menú Compartir nativo, «Guardar en Archivos», contenido y diseño aprobados. Solo cambia el guion de la escena 12; el video definitivo **no** se generó.
+
+| Elemento | Antes | Ahora |
+|---|---|---|
+| Narración | Tocá Descargar rutina: se abre para imprimir. En iPhone, compartila o guardala en Archivos; en Android, elegí Guardar como PDF. | Tocá Descargar PDF y, en Compartir, elegí Guardar en Archivos o mandala por WhatsApp. Para imprimirla, tocá Imprimir rutina. |
+| Subtítulo | «Descargar rutina» la abre para imprimir. iPhone: Compartir o Archivos. Android: «Guardar como PDF». | «Descargar PDF» → Compartir → «Guardar en Archivos» (o WhatsApp). En papel: «Imprimir rutina». |
+| Qué se ve | Toque en «Descargar rutina»; pestaña para imprimir; placa iPhone/Android. | Toque en «Descargar PDF»; hoja Compartir con «Guardar en Archivos»; el PDF abierto; se señala «Imprimir rutina» (sin tocarlo). |
+| Duración | 9,7 s de voz máxima | Igual (voz sintética 9,56 s). Total del video: **121,3 s**, el aprobado. Las demás escenas varían ±0,1 s por la nueva síntesis, sin cambiar el total. |
+
+Para la etapa 3 (después del merge de #199, con autorización):
+- `capture.mjs` (`pdf`): tocar «Descargar PDF» en lugar de «Descargar rutina» y capturar el PDF generado (sus páginas se rasterizan a imagen para el plano «el PDF abierto»).
+- La hoja **Compartir** es del sistema (iOS/Android) y Chromium no la muestra. Hay dos opciones: **(a) recomendada:** una grabación de pantalla corta del dueño en su iPhone (Compartir → «Guardar en Archivos»), con datos ficticios de la demo; **(b)** una placa esquemática propia (sin imitar la interfaz de Apple), que reemplaza la placa de impresión actual de `compose.py` (`placa_pdf`).
 
 ## Cambios de la revisión 4
 
@@ -20,7 +35,7 @@ Este proyecto no modificó la app, Supabase ni Vercel. Las correcciones van en r
 
 | Problema | PR | Demo (Preview, datos ficticios, sin login) | Escenas a recapturar tras el merge |
 |---|---|---|---|
-| PDF: aviso falso de «ventana bloqueada» y descarga extra del `.html` | [#199](https://github.com/hernankreick/irontrack.k/pull/199) · rama `fix/pdf-rutina-ventana` | `/demo/pdf-rutina.html` | 12 (Rutina en PDF): se mostrará la pestaña con «Guardar como PDF / Imprimir», sin aviso de bloqueo |
+| PDF: aviso falso de «ventana bloqueada» y descarga extra del `.html` | [#199](https://github.com/hernankreick/irontrack.k/pull/199) · rama `fix/pdf-rutina-ventana` | `/demo/pdf-rutina.html` | 12 (Rutina en PDF): «Descargar PDF» → Compartir → «Guardar en Archivos» (validado por el dueño en iPhone; guion actualizado en la revisión 5) |
 | Descanso: «Próximo:» mostraba el ejercicio siguiente aunque quedaran series | [#200](https://github.com/hernankreick/irontrack.k/pull/200) · rama `fix/descanso-proximo` | `/demo/descanso-proximo.html` | 9 (Descanso): «Próximo: Sentadilla con barra · serie 2 de 4» |
 
 El resto del trabajo audiovisual queda intacto. Después del merge, solo se vuelven a capturar las escenas 9 y 12 y se arma el video definitivo (etapa 3).
@@ -88,7 +103,7 @@ Duración total: **2:01.3** (121.3 s, con apertura y cierre). Anillo azul = bot�
 | 9 | 1:08.2–1:23.3 | Paso 9 · Descanso | Descanso completo (acelerado y rotulado); «Saltar descanso» señalado sin tocarlo; al terminar, «Sets de hoy ✓ 60kg × 7» y «SET 2 de 4» |
 | 10 | 1:23.3–1:31.3 | Paso 10 · Terminar | Series restantes (acelerado), FINALIZAR ENTRENAMIENTO, resumen |
 | 11 | 1:31.3–1:40.0 | Paso 11 · Tu progreso | «2 de 3 días completados», Día 2 ✓; «Último», «🏆 PR» |
-| 12 | 1:40.0–1:50.2 | Paso 12 · Rutina en PDF | «Descargar rutina» → rutina para imprimir; placa iPhone/Android (se recaptura tras el fix del PDF) |
+| 12 | 1:40.0–1:50.2 | Paso 12 · Rutina en PDF | «Descargar PDF» → hoja Compartir → «Guardar en Archivos»; el PDF abierto; «Imprimir rutina» señalado (se recaptura tras el merge de #199) |
 | 13 | 1:50.2–1:58.8 | Paso 13 · ¿Te equivocaste? | Chat con el entrenador |
 | 14 | 1:58.8–2:01.3 | Cierre | Isotipo, «¡A entrenar!», marca, «¿Dudas? Escribile a tu entrenador por el chat.» |
 
@@ -110,7 +125,7 @@ Fuente única: `guion/guion.mjs`. Para grabar en persona: [`guion/NARRACION.md`]
 | 9 | Descansá el tiempo que indicó tu entrenador: el descanso también es entrenamiento. Saltar descanso, solo si tu entrenador te lo indica. Después, tu serie queda en Sets de hoy, y pasás a la serie dos. | Descansá lo que indicó tu entrenador: el descanso también es entrenamiento. «Saltar descanso», solo si tu entrenador lo indica. Tu serie queda en «Sets de hoy» y pasás a la serie 2. |
 | 10 | Repetí en cada serie. Al terminar, tocá Finalizar entrenamiento, y mirá tu resumen. | Repetí en cada serie. Al final, «Finalizar entrenamiento» y mirá tu resumen. |
 | 11 | El día queda completo y la semana suma tu avance. En cada ejercicio ves tu última marca y tu récord. | El día queda completo. En cada ejercicio ves tu última marca y tu récord. |
-| 12 | Tocá Descargar rutina: se abre para imprimir. En iPhone, compartila o guardala en Archivos; en Android, elegí Guardar como PDF. | «Descargar rutina» la abre para imprimir. iPhone: Compartir o Archivos. Android: «Guardar como PDF». |
+| 12 | Tocá Descargar PDF y, en Compartir, elegí Guardar en Archivos o mandala por WhatsApp. Para imprimirla, tocá Imprimir rutina. | «Descargar PDF» → Compartir → «Guardar en Archivos» (o WhatsApp). En papel: «Imprimir rutina». |
 | 13 | Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat. | Una serie registrada no se edita. Si te equivocaste, avisale a tu entrenador por el chat. |
 | 14 | Y ahora sí: ¡a entrenar! | (sin subtítulo) |
 
@@ -169,12 +184,12 @@ Conclusión: no hay restricciones conocidas para el uso comercial del audio gene
 - El clip del ejercicio es propio, no el de cada entrenador.
 
 ### Requieren dispositivo físico
-- Menú de impresión y compartir (iPhone) y «Guardar como PDF» (Android). Ver el [diagnóstico del PDF](../docs/diagnosticos/pdf-descarga/DIAGNOSTICO.md).
+- Hoja Compartir del sistema y «Guardar en Archivos» (iPhone: validado por el dueño en Safari; Android: pendiente). Ver el [diagnóstico del PDF](../docs/diagnosticos/pdf-descarga/DIAGNOSTICO.md).
 - Reproducción y envío del MP4 por WhatsApp.
 
 ## 5. Problema del PDF (independiente del video)
 
-Diagnóstico y solución propuesta: [`docs/diagnosticos/pdf-descarga/DIAGNOSTICO.md`](../docs/diagnosticos/pdf-descarga/DIAGNOSTICO.md). No se implementó nada. La escena 12 se vuelve a capturar cuando el fix esté publicado.
+Diagnóstico y solución propuesta: [`docs/diagnosticos/pdf-descarga/DIAGNOSTICO.md`](../docs/diagnosticos/pdf-descarga/DIAGNOSTICO.md). Solución final en el PR [#199](https://github.com/hernankreick/irontrack.k/pull/199): «Descargar PDF» genera un PDF real en el dispositivo y abre Compartir; «Imprimir rutina» conserva la impresión. Validado por el dueño en iPhone. La escena 12 se vuelve a capturar después del merge.
 
 ## 6. Archivos de esta revisión
 

@@ -9,7 +9,7 @@ const PANT = {
   semana: "«Esta semana · 1 de 3 días» y «Hoy toca · Día 2»", prescripcion: "Toque en Día 2; primer plano de «4×8 · 60kg · 1m30s»",
   notas: "Nota del ejercicio y nota general", video: "▶ → clip de demostración propio", peso: "EMPEZAR; primer plano de lo indicado; PESO 58 (último) → «+» «+» → 60",
   reps: "Se toca «7» (pedían 8)", confirmar: "REGISTRAR SET 1 → «Serie guardada ✓»", descanso: "Descanso completo (acelerado, rotulado); «Saltar descanso» señalado, sin tocarlo → «Sets de hoy» y «SET 2 de 4»",
-  completar: "Series restantes (acelerado) → FINALIZAR → resumen", progreso: "«2 de 3 días completados», Día 2 ✓", pdf: "«Descargar rutina» → rutina para imprimir + placa iPhone/Android (se recaptura tras el fix del PDF)",
+  completar: "Series restantes (acelerado) → FINALIZAR → resumen", progreso: "«2 de 3 días completados», Día 2 ✓", pdf: "«Descargar PDF» → Compartir → «Guardar en Archivos»; «Imprimir rutina» como alternativa (se recaptura tras el merge de #199)",
   chat: "Chat con el entrenador",
   cierre: "Isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.»",
 };
