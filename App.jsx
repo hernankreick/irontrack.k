@@ -1675,7 +1675,7 @@ function GymApp() {
         if(rem <= 0) {
           if(timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
           setTimer(null);
-          toast2(msg("¡Pausa lista! 💪", "Rest done! 💪"));
+          toast2(msg("¡Pausa lista!", "Rest done!"));
         }
       }
     };
@@ -1700,7 +1700,7 @@ function GymApp() {
           timerRef.current = null;
         }
         setTimer(null);
-        toast2(msg("¡Pausa lista! 💪", "Rest done! 💪"));
+        toast2(msg("¡Pausa lista!", "Rest done!"));
       }
     }, 500);
     return () => {

@@ -2,7 +2,7 @@
 // WorkoutExercisePanel y RestTimer reales) sobre datos ficticios en memoria: sin login, sin Supabase y sin red. Las pausas son cortas (15-20 s)
 // para no esperar en la demo; «Saltar descanso» es el boton real. La barra inferior muestra lo que decia la regla anterior
 // (exercises[activeExIdx + 1]) para comparar.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { WorkoutScreen } from '../WorkoutScreen.jsx';
 import { buildExerciseSetRecord, updateExerciseProgressRecord } from '../../lib/workoutSession.js';
 import { fechaDeSesion } from '../../lib/workoutSessionDate.js';
@@ -54,6 +54,19 @@ export default function DescansoProximoDemo() {
     setSession({ rId: RUTINA.id, dIdx: 0, startTime: now, semanaIdx: semana });
   };
   const startTimer = (secs, color) => { setTimer(secs > 0 ? { total: secs, color, endAt: Date.now() + secs * 1000 } : null); };
+  // Fin del descanso, igual que App.jsx («Alarma de fin de pausa» y «Recalcular timer cuando el alumno vuelve de background»): al llegar a
+  // 0:00 se cierra solo y avisa «¡Pausa lista!»; al volver de segundo plano con el tiempo vencido, se cierra en el acto. Sin esto la demo
+  // quedaba en 0:00 con «Saltar descanso» (la app real ya se cerraba sola).
+  useEffect(() => {
+    if (!timer?.endAt) return undefined;
+    const endAt = timer.endAt;
+    let hecho = false;
+    const terminar = () => { if (hecho) return; hecho = true; clearInterval(id); setTimer((t) => (t && t.endAt === endAt ? null : t)); aviso('¡Pausa lista!'); };
+    const id = setInterval(() => { if (Date.now() >= endAt) terminar(); }, 500);
+    const alVolver = () => { if (!document.hidden && Date.now() >= endAt) terminar(); };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', alVolver); };
+  }, [timer?.endAt]);
   const logSet = (exId, kg, reps, note, rpe, weekOverride) => {
     const fecha = fechaDeSesion(session, Date.now());
     const nuevo = Object.assign(buildExerciseSetRecord(kg, reps, fecha, weekOverride, note, rpe, ciclo), { id: 'demo-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) });
@@ -74,7 +87,7 @@ export default function DescansoProximoDemo() {
           <p style={{ fontSize: 14, color: T.muted, lineHeight: 1.5, margin: '0 0 14px' }}>
             Pantalla real de entrenamiento con datos ficticios: sin login, sin datos reales y sin conexión. Registrá series y mirá el texto
             «Próximo:» del temporizador. Si al ejercicio le quedan series, indica ese ejercicio y la serie siguiente; si lo terminaste, el ejercicio
-            que sigue. Las pausas son cortas (15–20 s) para no esperar.
+            que sigue. Las pausas son cortas (15–20 s) para no esperar; al llegar a 0:00 el descanso se cierra solo y avisa «¡Pausa lista!», como en la app.
           </p>
           {terminado ? <p role="status" style={{ fontSize: 14, color: '#86efac', margin: '0 0 12px' }}>Entrenamiento de demo finalizado. Podés empezar otro.</p> : null}
           <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5, color: T.muted, margin: '0 0 6px' }}>SEMANA</div>
