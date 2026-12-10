@@ -38,6 +38,7 @@ import { fmt, fmtP } from './lib/timeFormat.js';
 import { getAppThemeTokens } from './lib/appThemeTokens.js';
 import { shareSessionSummaryImageUi } from './lib/sessionSummaryShare.js';
 import { exportRoutinePdfHtml, buildRoutinePdfRows } from './lib/routinePdfExport.js';
+import { prepareRoutinePdfFile, withRoutinePdfFile } from './lib/routinePdfFileLoader.js';
 import { generarSugerenciasAlumno } from './lib/sugerenciasAlumno.js';
 import {
   BLUE_GRAD,
@@ -2624,8 +2625,16 @@ function GymApp() {
   });
 
   /** Filas del plan para imprimir/PDF — misma estructura que antes; el HTML se arma en `exportRoutinePdfHtml` (sin vista previa en pantalla). */
+  // «Descargar PDF»: archivo .pdf REAL generado en el dispositivo (lib/routinePdfFile.js, carga diferida); en el teléfono abre «Compartir».
   const downloadRoutinePdf = (r) => {
     // Las filas (con TODAS las semanas configuradas de cada ejercicio) se arman en lib/routinePdfExport.js: solo lectura.
+    const rows = buildRoutinePdfRows(r, { allEx, es, progress, currentWeek });
+    withRoutinePdfFile((m) => m.downloadRoutinePdfFile(r, rows, es, toast2, { currentWeek })).catch(() => {
+      toast2(msg("No se pudo generar el PDF. Probá «Imprimir rutina».", "Could not create the PDF. Try “Print routine”.", "Não foi possível gerar o PDF. Tente «Imprimir rotina»."));
+    });
+  };
+  // «Imprimir rutina»: el flujo de impresión de siempre (documento imprimible en pestaña / descarga en escritorio).
+  const printRoutinePdf = (r) => {
     const rows = buildRoutinePdfRows(r, { allEx, es, progress, currentWeek });
     exportRoutinePdfHtml(r, rows, es, toast2, { textMain, bgCard, border, darkMode, textMuted, currentWeek });
   };
@@ -4162,7 +4171,7 @@ function GymApp() {
                   )}
                   {/* Export PDF: no usa planScrollDiag (el bloque meta sí); solo rutina con días — mismo tab Plan que envuelve este mapa. */}
                   {(r.days||[]).length>0&&(
-                    <RoutinePdfDownloadButton msg={msg} onDownload={function(){ downloadRoutinePdf(r); }} />
+                    <RoutinePdfDownloadButton msg={msg} onDownload={function(){ downloadRoutinePdf(r); }} onPrint={function(){ printRoutinePdf(r); }} onPrepare={prepareRoutinePdfFile} />
                   )}
 
                   {/* Volumen de entrenamiento: últimas 4 semanas, kg × reps. El alumno NO lo ve (su pantalla es solo el Plan); el entrenador que mira el plan de un alumno sí. */}
