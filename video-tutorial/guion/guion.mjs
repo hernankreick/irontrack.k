@@ -31,7 +31,7 @@ export const ESCENAS = [
     sub: "Marcá las repeticiones hechas: si eran 8 y llegaste a 7, elegí 7." },
   { n: 8, id: "confirmar", chip: "Paso 8 · Confirmar la serie", seg: 7,
     voz: "Tocá Registrar set, y esperá el aviso Serie guardada: confirma que quedó registrada.",
-    sub: "Tocá «Registrar set» y esperá el aviso «Serie guardada ✓»." },
+    sub: "Tocá «Registrar set» y esperá el aviso «Serie guardada»." },
   { n: 9, id: "descanso", chip: "Paso 9 · Descanso", seg: 14,
     voz: "Descansá el tiempo que indicó tu entrenador: el descanso también es entrenamiento. Saltar descanso, solo si tu entrenador te lo indica. Después, tu serie queda en Sets de hoy, y pasás a la serie dos.",
     sub: "Descansá lo que indicó tu entrenador: el descanso también es entrenamiento. «Saltar descanso», solo si tu entrenador lo indica. Tu serie queda en «Sets de hoy» y pasás a la serie 2." },

@@ -6,6 +6,8 @@ Modos:
          Un cuadro 1080×1920 por escena (como se verá en el video) + hojas de contactos numeradas.
   video  --captura <dir video> --out <archivo.mp4> --narracion <dir wav> [--escenas 6,7,8,9]
          Video vertical H.264/AAC compatible con iPhone y WhatsApp.
+  srt    --captura <dir video> --out <archivo.srt> [--escenas ...]
+         Subtítulos SRT con los mismos tiempos y páginas que los grabados en el video.
   voz    --wav <archivo.wav> --out <archivo.mp4> --titulo "..." --detalle "..." --texto <txt>
          Muestra de voz reproducible en el celular (placa fija + audio).
 
@@ -259,7 +261,36 @@ def ventanas_evento(evs, nombre):
     return out
 
 
-def cuadro(esc_meta, guion, app, t, sub=True, dur=None, org=(0.0, 0.0, DSF)):
+def tramo_salida(e, guion, durs=None):
+    """Duración de la escena en el video y función tiempo de salida → tiempo de captura.
+    La captura en video corre en tiempo real; si una escena dura más que su duración aprobada (máx. entre `seg` del guion y la
+    voz + 0,6 s), se comprimen SOLO sus tramos rotulados «» Acelerado» (eventos acelerado/timelapse), con un mínimo de 1 s.
+    Así la escena 10 (series restantes en cámara rápida) dura lo aprobado y el total del video no cambia."""
+    D = e["t1"] - e["t0"]
+    g = guion.get(e["id"], {})
+    obj = max(g.get("seg", D), (durs or {}).get(e["id"], 0) + 0.6)
+    vent = sorted(w for nom in ("acelerado", "timelapse") for w in ventanas_evento(e.get("events", []), nom))
+    vent = [(a, min(b, D)) for a, b in vent if min(b, D) > a]
+    exceso, largo = D - obj, sum(b - a for a, b in vent)
+    if exceso <= 0.05 or not vent:
+        return D, (lambda tl: tl)
+    k = max(1.0, largo - exceso) / largo  # factor de los tramos acelerados
+    tramos, ts, tc = [], 0.0, 0.0  # (inicio salida, inicio captura, factor captura/salida)
+    for a, b in vent:
+        if a > tc:
+            tramos.append((ts, tc, 1.0)); ts += a - tc; tc = a
+        tramos.append((ts, tc, 1.0 / k)); ts += (b - a) * k; tc = b
+    tramos.append((ts, tc, 1.0)); ts += D - tc
+
+    def mapa(tl):
+        for s0, c0, f in reversed(tramos):
+            if tl >= s0:
+                return min(D, c0 + (tl - s0) * f)
+        return tl
+    return ts, mapa
+
+
+def cuadro(esc_meta, guion, app, t, sub=True, dur=None, org=(0.0, 0.0, DSF), t_sub=None):
     im = fondo()
     gid = guion[esc_meta["id"]]
     if esc_meta["id"] == "intro":
@@ -280,7 +311,7 @@ def cuadro(esc_meta, guion, app, t, sub=True, dur=None, org=(0.0, 0.0, DSF)):
         pags = paginas_sub(gid["sub"], dur or 8)
         txt = pags[0][1]
         for t0, p in pags:
-            if t >= t0:
+            if (t if t_sub is None else t_sub) >= t0:
                 txt = p
         subtitulo(im, txt)
     return im
@@ -342,7 +373,7 @@ def modo_hoja(a):
             continue
         x, y = pad + c * (tw + pad), 110 + pad + r * (th + head + pad)
         d.rounded_rectangle((x, y + head - 18, x + tw, y + head - 18 + th), radius=24, fill=(23, 37, 64))
-        info = ["Interfaz REAL de IronTrack", "(main 4e4fe0e) con datos", "ficticios y backend", "simulado. Sin login real", "ni producción.", "",
+        info = ["Interfaz REAL de IronTrack", "(%s) con datos" % a.app, "ficticios y backend", "simulado. Sin login real", "ni producción.", "",
                 "Duración estimada:", "%.1f s (voz %s)" % (t_acum, a.voz_rotulo), "", "Anillos azules = botón", "o dato resaltado.",
                 "Círculo blanco = toque."]
         for i, t in enumerate(info):
@@ -386,9 +417,11 @@ def modo_video(a):
                 dc = w.getnframes() / w.getframerate()
         escs.append({"id": "cierre", "n": g["n"], "t0": 0.0, "t1": max(g["seg"], dc + 0.6), "cams": [], "events": []})
     # audio: cada narración empieza 0,3 s después del inicio de su escena
+    durs = json.load(open(a.duraciones)) if a.duraciones else {}
+    salida = {e["id"]: ((e["t1"] - e["t0"]), (lambda tl: tl)) if e["id"] == "cierre" else tramo_salida(e, guion, durs) for e in escs}
     inicio, t = {}, 0.0
     for e in escs:
-        inicio[e["id"]] = t; t += e["t1"] - e["t0"]
+        inicio[e["id"]] = t; t += salida[e["id"]][0]
     total = t
     tmp = a.out + ".tmp"
     os.makedirs(tmp, exist_ok=True)
@@ -411,14 +444,41 @@ def modo_video(a):
                           "-i", audio] + FFMPEG_V + FFMPEG_A + ["-shortest", "-movflags", "+faststart", a.out], stdin=subprocess.PIPE)
     n = 0
     for e in escs:
-        D = e["t1"] - e["t0"]
+        D, mapa = salida[e["id"]]
         for k in range(int(round(D * FPS))):
             tl = k / FPS
-            app, org = (None, None) if e["id"] in ("intro", "cierre") else frame_en(e["t0"] + tl)
-            im = cuadro(e, guion, app, tl, dur=D, org=org)
+            tc = mapa(tl)
+            app, org = (None, None) if e["id"] in ("intro", "cierre") else frame_en(e["t0"] + tc)
+            im = cuadro(e, guion, app, tc, dur=D, org=org, t_sub=tl)
             p.stdin.write(im.tobytes()); n += 1
     p.stdin.close(); p.wait()
     print("video", a.out, n, "cuadros", round(n / FPS, 2), "s")
+
+
+def modo_srt(a):
+    """Subtítulos SRT con los mismos tiempos y páginas que los subtítulos grabados en el video (modo video)."""
+    meta = json.load(open(os.path.join(a.captura, "escenas.json")))
+    guion = escenas_guion()
+    escs = [e for e in meta["escenas"] if not a.escenas or e["n"] in [int(x) for x in a.escenas.split(",")]]
+
+    def ts(x):
+        ms = int(round(x * 1000))
+        return "%02d:%02d:%02d,%03d" % (ms // 3600000, ms // 60000 % 60, ms // 1000 % 60, ms % 1000)
+
+    durs = json.load(open(a.duraciones)) if a.duraciones else {}
+    out, t, n = [], 0.0, 0
+    for e in escs:
+        D = tramo_salida(e, guion, durs)[0]
+        sub = guion[e["id"]].get("sub")
+        if sub:
+            pags = paginas_sub(sub, D)
+            for i, (p0, txt) in enumerate(pags):
+                p1 = pags[i + 1][0] if i + 1 < len(pags) else D
+                n += 1
+                out.append("%d\n%s --> %s\n%s\n" % (n, ts(t + p0), ts(t + p1), txt))
+        t += D
+    open(a.out, "w", encoding="utf-8").write("\n".join(out))
+    print("srt", a.out, n, "subtítulos,", round(t, 2), "s")
 
 
 def modo_voz(a):
@@ -445,12 +505,12 @@ def modo_voz(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("modo", choices=["hoja", "video", "voz"])
+    ap.add_argument("modo", choices=["hoja", "video", "voz", "srt"])
     ap.add_argument("--captura"); ap.add_argument("--out", required=True); ap.add_argument("--duraciones")
     ap.add_argument("--narracion"); ap.add_argument("--escenas"); ap.add_argument("--cierre", action="store_true")
-    ap.add_argument("--voz-rotulo", dest="voz_rotulo", default="ald, es_MX"); ap.add_argument("--wav"); ap.add_argument("--titulo"); ap.add_argument("--detalle", default=""); ap.add_argument("--texto")
+    ap.add_argument("--voz-rotulo", dest="voz_rotulo", default="ald, es_MX"); ap.add_argument("--app", default="main"); ap.add_argument("--wav"); ap.add_argument("--titulo"); ap.add_argument("--detalle", default=""); ap.add_argument("--texto")
     a = ap.parse_args()
-    {"hoja": modo_hoja, "video": modo_video, "voz": modo_voz}[a.modo](a)
+    {"hoja": modo_hoja, "video": modo_video, "voz": modo_voz, "srt": modo_srt}[a.modo](a)
 
 
 if __name__ == "__main__":
