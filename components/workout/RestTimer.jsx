@@ -54,7 +54,7 @@ export default function RestTimer({
       </div>
 
       {nextLabel && (
-        <div style={{ fontSize:14, color:textMuted, textAlign:"center" }}>
+        <div style={{ fontSize:14, color:textMuted, textAlign:"center", padding:"0 20px", maxWidth:420, overflowWrap:"anywhere" }}>
           {es ? "Próximo:" : "Next up:"}{" "}
           <strong style={{ color:textMain }}>{nextLabel}</strong>
         </div>

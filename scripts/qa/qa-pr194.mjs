@@ -10,6 +10,8 @@
 // fondo); fallo de red / respuesta nula / vacía NO muestran éxito y no persisten; éxito persiste; doble toque en Guardar = 1 sola creación.
 // Además (demo/pdf-rutina.html, botones reales): «Descargar PDF» entrega un .pdf válido (descarga directa, o la hoja «Compartir» con un File
 // application/pdf si el navegador la ofrece), sin pestañas ni .html; «Imprimir rutina» abre una pestaña, sin descarga del .html ni aviso de bloqueo.
+// Además (demo/descanso-proximo.html, WorkoutScreen real): el «Próximo:» del descanso indica la serie que sigue durante un día completo, y el
+// descanso se cierra solo a 0:00 con «¡Pausa lista!» (también al volver de segundo plano y tras la última serie), como en la app.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -80,6 +82,7 @@ async function main() {
     const prod = path.join(os.tmpdir(), "irontrack-pr194-prod-" + Date.now()); build(prod, "production");
     const prodHasDemo = fs.existsSync(path.join(prod, DEMO)) || fs.readdirSync(path.join(prod, "assets")).some((f) => f.endsWith(".js") && /qaPr194|Demo QA · PR #194/.test(fs.readFileSync(path.join(prod, "assets", f), "utf8")));
     ok(!prodHasDemo, "Production contiene la demo QA (HTML o codigo)");
+    ok(!fs.existsSync(path.join(prod, "demo/descanso-proximo.html")), "Production contiene la demo del descanso (demo/descanso-proximo.html)");
     console.log("Production sin demo:", !prodHasDemo);
   }
   if (!fs.existsSync(path.join(dist, DEMO))) throw new Error("El build no contiene " + DEMO + " (debe ser Preview)");
@@ -586,6 +589,144 @@ async function main() {
       resultados.push({ id, flow, externos: [...new Set(externos)], descargas: descargas.map((d) => d.suggestedFilename()), errores });
       await ctx.close();
     }
+  }
+
+  // ── «Próximo:» del temporizador de descanso (demo/descanso-proximo.html: WorkoutScreen REAL, datos ficticios) ──
+  // Recorre un dia completo (entrada en calor, series por semana, rango de reps, ejercicio por tiempo) y comprueba el texto tras cada serie.
+  for (const colorScheme of ["dark", "light"]) {
+    for (const width of o.widths) {
+      const id = o.browser + ":" + colorScheme + "@" + width + ":descanso";
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme });
+      const externos = [];
+      await ctx.route("**/*", (route) => {
+        const u = new URL(route.request().url());
+        if (u.hostname === "127.0.0.1" && String(u.port) === String(port)) return route.continue();
+        externos.push(route.request().method() + " " + u.hostname);
+        return route.abort();
+      });
+      const page = await ctx.newPage();
+      const errores = [];
+      page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
+      await page.goto("http://127.0.0.1:" + port + "/demo/descanso-proximo.html", { waitUntil: "load" });
+      const flow = {};
+      const semanas = width === 390 ? [0, 1] : [0];
+      for (const sem of semanas) {
+        await page.getByRole("button", { name: sem === 0 ? /Semana 1/ : /Semana 2/ }).click();
+        await page.getByRole("button", { name: "Empezar entrenamiento" }).click();
+        const nSq = sem === 0 ? 4 : 5;
+        const esperados = ["Movilidad de cadera · serie 2 de 2", "Sentadilla con barra · serie 1 de " + nSq];
+        for (let k = 2; k <= nSq; k++) esperados.push("Sentadilla con barra · serie " + k + " de " + nSq);
+        esperados.push("Peso muerto rumano · serie 1 de 3", "Peso muerto rumano · serie 2 de 3", "Peso muerto rumano · serie 3 de 3",
+          "Plancha · serie 1 de 3", "Plancha · serie 2 de 3", "Plancha · serie 3 de 3", "");
+        const obtenidos = [];
+        for (let i = 0; i < esperados.length; i++) {
+          const reg = page.getByRole("button", { name: /registrar/i }).first();
+          await reg.waitFor({ timeout: 5000 });
+          await page.waitForTimeout(900);                       // confirmacion «LISTO» (800 ms) de la guarda real
+          await reg.click();
+          const saltar = page.getByRole("button", { name: /saltar descanso/i });
+          await saltar.waitFor({ timeout: 4000 });
+          await page.waitForTimeout(400);
+          const t = await page.evaluate(() => { const e = [...document.querySelectorAll("div")].find((d) => /^Próximo:/.test(d.textContent || "") && d.querySelector("strong")); return e ? e.querySelector("strong").textContent : ""; });
+          obtenidos.push(t);
+          if (i === 2 && sem === 0) await page.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + "_serie2.png") });
+          if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) flow["sinOverflow_s" + (sem + 1)] = false;
+          await saltar.click();
+          await saltar.waitFor({ state: "detached", timeout: 4000 });
+        }
+        flow["proximoCorrecto_s" + (sem + 1)] = JSON.stringify(obtenidos) === JSON.stringify(esperados);
+        if (!flow["proximoCorrecto_s" + (sem + 1)]) console.log("detalle descanso (" + id + "):", JSON.stringify(obtenidos));
+        if (flow["sinOverflow_s" + (sem + 1)] === undefined) flow["sinOverflow_s" + (sem + 1)] = true;
+        // Salida por la flecha real de la pantalla (confirmacion) para la siguiente semana.
+        if (sem !== semanas[semanas.length - 1]) await page.goto("http://127.0.0.1:" + port + "/demo/descanso-proximo.html", { waitUntil: "load" });
+      }
+      Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
+      ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
+      const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
+      ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
+      resultados.push({ id, flow, externos: [...new Set(externos)], errores });
+      await ctx.close();
+    }
+  }
+
+  // ── Fin del descanso (demo/descanso-proximo.html, mismo comportamiento que App.jsx) ──
+  // Con reloj simulado: a 0:00 el descanso se CIERRA SOLO (sin tocar nada) con el aviso «¡Pausa lista!» (sin emoji); «Saltar descanso» sigue
+  // funcionando sin ese aviso; al volver de segundo plano con el tiempo vencido se cierra en el acto, y antes de tiempo sigue abierto con el
+  // tiempo correcto; tras la última serie del día también se cierra solo. Antes la demo quedaba en 0:00 con «Saltar descanso».
+  for (const [colorScheme, width] of o.widths.map((w) => ["dark", w]).concat(o.widths.includes(390) ? [["light", 390]] : [])) {
+    const id = o.browser + ":" + colorScheme + "@" + width + ":descanso-fin";
+    const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme });
+    const externos = [];
+    await ctx.route("**/*", (route) => {
+      const u = new URL(route.request().url());
+      if (u.hostname === "127.0.0.1" && String(u.port) === String(port)) return route.continue();
+      externos.push(route.request().method() + " " + u.hostname);
+      return route.abort();
+    });
+    const page = await ctx.newPage();
+    const errores = [];
+    page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
+    await page.clock.install();
+    await page.goto("http://127.0.0.1:" + port + "/demo/descanso-proximo.html", { waitUntil: "load" });
+    const flow = {};
+    const saltar = page.getByRole("button", { name: /saltar descanso/i });
+    const abierto = async () => (await saltar.count()) > 0;
+    const avisos = () => page.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((e) => (e.textContent || "").trim()));
+    const proximo = () => page.evaluate(() => { const e = [...document.querySelectorAll("div")].find((d) => /^Próximo:/.test(d.textContent || "") && d.querySelector("strong")); return e ? e.querySelector("strong").textContent : ""; });
+    const registrar = async () => {
+      const reg = page.getByRole("button", { name: /registrar/i }).first();
+      await reg.waitFor({ timeout: 5000 });
+      await page.clock.runFor(900);                           // confirmacion «LISTO» (800 ms) de la guarda real
+      await reg.click();
+      await saltar.waitFor({ timeout: 4000 });
+    };
+    const oculta = (v) => page.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (h ? "hidden" : "visible") }); document.dispatchEvent(new Event("visibilitychange")); }, v);
+    await page.getByRole("button", { name: /Semana 1/ }).click();
+    await page.getByRole("button", { name: "Empezar entrenamiento" }).click();
+    // 1) Movilidad serie 1 (pausa 15 s): sin tocar nada, se cierra solo y avisa
+    await registrar();
+    flow.proximoAntesDelCierre = (await proximo()) === "Movilidad de cadera · serie 2 de 2";
+    await page.clock.runFor(14000);
+    flow.abiertoAntesDeCero = await abierto();
+    await page.clock.runFor(1600);
+    flow.cierreAutomaticoEnCero = !(await abierto());
+    flow.avisoPausaListaSinEmoji = (await avisos()).includes("¡Pausa lista!");
+    flow.listoParaSeguir = (await page.getByRole("button", { name: /registrar/i }).count()) > 0;
+    // 2) «Saltar descanso» sigue funcionando (sin el aviso de fin)
+    await page.clock.runFor(3000);                             // se va el aviso anterior
+    await registrar();
+    await saltar.click();
+    flow.saltarCierra = !(await abierto());
+    await page.clock.runFor(600);
+    flow.saltarSinAvisoDeFin = !(await avisos()).includes("¡Pausa lista!");
+    // 3) Segundo plano: Sentadilla serie 1 (pausa 20 s)
+    await registrar();
+    flow.proximoSentadilla = (await proximo()) === "Sentadilla con barra · serie 2 de 4";
+    await oculta(true);
+    const t0 = await page.evaluate(() => Date.now());
+    await page.clock.setSystemTime(t0 + 5000);                   // vuelve a los 5 s (los temporizadores no corrieron)
+    await oculta(false);
+    flow.vueltaAntesDeTiempoSigueAbierto = await abierto();
+    await oculta(true);
+    await page.clock.setSystemTime(t0 + 30000);                  // vuelve después del final
+    await oculta(false);
+    await page.waitForTimeout(150);
+    flow.vueltaConTiempoVencidoCierra = !(await abierto());
+    flow.vueltaAvisaPausaLista = (await avisos()).includes("¡Pausa lista!");
+    // 4) Resto del día con «Saltar descanso» y última serie: se cierra solo
+    for (let k = 0; k < 8; k++) { await registrar(); await saltar.click(); await page.clock.runFor(300); }
+    await registrar();
+    flow.ultimaSerieSinProximo = (await proximo()) === "";
+    await page.clock.runFor(16000);
+    flow.ultimaSerieCierraSola = !(await abierto());
+    flow.ultimaSerieAvisa = (await avisos()).includes("¡Pausa lista!");
+    await page.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + "_fin.png") });
+    Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
+    ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
+    const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
+    ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
+    resultados.push({ id, flow, externos: [...new Set(externos)], errores });
+    await ctx.close();
   }
 
   await browser.close(); server.close();
