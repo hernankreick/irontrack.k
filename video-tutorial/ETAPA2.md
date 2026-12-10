@@ -16,7 +16,8 @@ El dueño validó en su iPhone (Safari) la descarga directa del PDF del PR [#199
 
 Para la etapa 3 (después del merge de #199, con autorización):
 - `capture.mjs` (`pdf`): tocar «Descargar PDF» en lugar de «Descargar rutina» y capturar el PDF generado (sus páginas se rasterizan a imagen para el plano «el PDF abierto»).
-- La hoja **Compartir** es del sistema (iOS/Android) y Chromium no la muestra. Hay dos opciones: **(a) recomendada:** una grabación de pantalla corta del dueño en su iPhone (Compartir → «Guardar en Archivos»), con datos ficticios de la demo; **(b)** una placa esquemática propia (sin imitar la interfaz de Apple), que reemplaza la placa de impresión actual de `compose.py` (`placa_pdf`).
+- La hoja **Compartir** es del sistema (iOS/Android) y Chromium no la muestra. **Decisión del dueño:** grabación real en su iPhone (Compartir → «Guardar en Archivos» → PDF abierto), con la demo de datos ficticios. Instrucciones: [`guion/GRABACION-IPHONE-ESCENA12.md`](guion/GRABACION-IPHONE-ESCENA12.md). Reemplaza la placa de impresión de `compose.py` (`placa_pdf`).
+- Escena 9 (descanso): se recaptura sin cambios de guion cuando se fusione #200 (el «Próximo:» corregido sale de la app).
 
 ## Cambios de la revisión 4
 
