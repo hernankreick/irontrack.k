@@ -220,15 +220,13 @@ def placa_cierre(im, t=10.0):
     d.text((x + d.textlength("IRON ", font=f), 1030), "TRACK", font=f, fill=BLUE_L + (int(255 * a2),))
     a3 = ease((t - 0.8) / 0.6)
     d.text((W / 2, 1190), "¿Dudas? Escribile a tu entrenador por el chat.", font=font("Medium", 40), fill=MUTED + (int(255 * a3),), anchor="ma")
-    # Atribución que pide la licencia CC BY-SA 4.0 de la grabación de referencia de la voz (corpus SLR61).
+    # Créditos: motor de voz (Apache 2.0) y atribución que pide la licencia CC BY 3.0 del video de la sentadilla.
     for i, ln in enumerate(CREDITOS):
         d.text((W / 2, 1700 + i * 40), ln, font=font("Medium", 28), fill=MUTED + (int(200 * a3),), anchor="ma")
     im.paste(capa, (0, 0), capa)
 
 
-CREDITOS = ["Voz sintética: Chatterbox (Resemble AI, MIT).",
-            "Timbre de referencia: Google, «Crowdsourced high-quality Argentinian",
-            "Spanish speech data set» (SLR61), CC BY-SA 4.0.",
+CREDITOS = ["Voz sintética: Qwen3-TTS (Alibaba Cloud, Apache 2.0).",
             "Video de sentadilla: FitnessScape, CC BY 3.0, Wikimedia Commons."]
 
 
