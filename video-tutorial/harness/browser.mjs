@@ -74,25 +74,81 @@ const OVERLAY = String.raw`(() => {
   const addStyle = () => { if (!st.isConnected && document.documentElement) document.documentElement.appendChild(st); };
   addStyle(); document.addEventListener('DOMContentLoaded', addStyle);
   let last = 0;
-  const tap = (x, y) => {
+  // Caja del contenido VISIBLE de un elemento: textos, controles e imágenes (no el ancho completo de una fila o tarjeta).
+  const contenido = (el) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const add = (b) => { if (b.width > 0 && b.height > 0) { x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom); } };
+    const visit = (n) => {
+      if (n.nodeType === 3) { if (n.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); for (const b of rg.getClientRects()) add(b); } return; }
+      if (n.nodeType !== 1) return;
+      const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      if (n !== el && /^(BUTTON|INPUT|SELECT|TEXTAREA|IMG|SVG|svg|CANVAS|VIDEO|IFRAME)$/.test(n.tagName)) { add(n.getBoundingClientRect()); return; }
+      for (const c of n.childNodes) visit(c);
+    };
+    visit(el);
+    return x1 > x0 ? { left: x0, top: y0, right: x1, bottom: y1, width: x1 - x0, height: y1 - y0 } : el.getBoundingClientRect();
+  };
+  // Indicador de toque en el punto exacto del toque (centro del elemento: Playwright toca en su centro). Si el elemento
+  // tocado desaparece o se mueve (cambio de pantalla), el indicador se quita en ese mismo cuadro: nunca queda sobre otra pantalla.
+  const tap = (x, y, target) => {
     if (!document.body) return; addStyle();
     const now = performance.now(); if (now - last < 120) return; last = now;
     const r = document.createElement('div');
     r.style.cssText = 'position:fixed;left:'+x+'px;top:'+y+'px;width:64px;height:64px;border-radius:50%;border:4px solid '+ACCENT+';background:rgba(96,165,250,.22);animation:__vtRip .6s ease-out forwards;';
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;left:'+x+'px;top:'+y+'px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.45);animation:__vtDot .7s ease-out forwards;';
-    layer().append(r, d); setTimeout(() => { r.remove(); d.remove(); }, 800);
+    layer().append(r, d);
+    const quitar = () => { r.remove(); d.remove(); };
+    setTimeout(quitar, 800);
+    const el = target && target.nodeType === 1 ? target : null;
+    const b0 = el && el.getBoundingClientRect();
+    const vigilar = () => {
+      if (!d.isConnected) return;
+      if (el) { const b = el.getBoundingClientRect();
+        if (!el.isConnected || b.width === 0 || Math.abs(b.left - b0.left) > 3 || Math.abs(b.top - b0.top) > 3) { quitar(); return; } }
+      requestAnimationFrame(vigilar);
+    };
+    requestAnimationFrame(vigilar);
   };
-  const onTouch = (e) => { const t = e.touches && e.touches[0]; if (t) tap(t.clientX, t.clientY); };
+  const onTouch = (e) => { const t = e.touches && e.touches[0]; if (t) tap(t.clientX, t.clientY, e.target); };
   addEventListener('touchstart', onTouch, { capture: true, passive: true });
-  addEventListener('pointerdown', (e) => tap(e.clientX, e.clientY), { capture: true, passive: true });
+  addEventListener('pointerdown', (e) => tap(e.clientX, e.clientY, e.target), { capture: true, passive: true });
   window.__vt = {
-    tap,
+    tap, contenido,
     ring(rect, opts) {
       const o = opts || {}; const pad = o.pad == null ? 6 : o.pad;
       const r = document.createElement('div'); r.className = '__vt_ring';
       r.style.cssText = 'position:fixed;left:'+(rect.x-pad)+'px;top:'+(rect.y-pad)+'px;width:'+(rect.width+pad*2)+'px;height:'+(rect.height+pad*2)+'px;border-radius:'+(o.radius||14)+'px;animation:__vtPulse 1.4s ease-in-out infinite;';
       layer().appendChild(r); return true;
+    },
+    // Anillo que SIGUE a elementos reales del DOM: se recalcula en cada cuadro (getBoundingClientRect), así acompaña
+    // desplazamientos, animaciones y cambios de diseño, y se oculta si el elemento desaparece (nunca señala un hueco).
+    // fit:'contenido' ajusta el anillo al contenido visible del elemento (texto y controles), no a su caja de ancho completo.
+    ringEls(els, opts) {
+      const o = opts || {}; const pad = o.pad == null ? 6 : o.pad;
+      const r = document.createElement('div'); r.className = '__vt_ring';
+      r.style.cssText = 'position:fixed;border-radius:'+(o.radius||14)+'px;animation:__vtPulse 1.4s ease-in-out infinite;transition:opacity .15s;';
+      layer().appendChild(r);
+      const rectDe = (el) => {
+        if (!el.isConnected) return null;
+        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return null;
+        const b = o.fit === 'contenido' ? contenido(el) : el.getBoundingClientRect();
+        if (b.bottom < 0 || b.top > innerHeight) return null; // fuera de pantalla
+        return b.width > 0 && b.height > 0 ? b : null;
+      };
+      const paso = () => {
+        if (!r.isConnected) return;
+        const bs = els.map(rectDe).filter(Boolean);
+        if (!bs.length) { r.style.opacity = '0'; }
+        else {
+          const x0 = Math.min(...bs.map((b) => b.left)), y0 = Math.min(...bs.map((b) => b.top));
+          const x1 = Math.max(...bs.map((b) => b.right)), y1 = Math.max(...bs.map((b) => b.bottom));
+          r.style.left = (x0 - pad) + 'px'; r.style.top = (y0 - pad) + 'px';
+          r.style.width = (x1 - x0 + pad * 2) + 'px'; r.style.height = (y1 - y0 + pad * 2) + 'px'; r.style.opacity = '1';
+        }
+        requestAnimationFrame(paso);
+      };
+      paso(); return true;
     },
     clear() { document.querySelectorAll('.__vt_ring').forEach((n) => n.remove()); },
   };

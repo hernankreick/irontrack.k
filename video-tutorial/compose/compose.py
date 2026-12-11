@@ -157,13 +157,21 @@ def paginas_sub(texto, dur):
     return out
 
 
-def rotulo(im, texto, y=WIN[1] + 24):
+def rotulo(im, texto, y=WIN[1] + 28):
+    """Rótulo de tramo acelerado: píldora grande centrada arriba de la ventana, con el símbolo de avance rápido
+    dibujado (dos triángulos, no un emoji) y borde oscuro para que se lea sobre cualquier pantalla."""
     d = ImageDraw.Draw(im)
-    f = font("Bold", 30)
+    f = font("Bold", 42)
     tw = d.textlength(texto, font=f)
-    x1 = WIN[2] - 24
-    d.rounded_rectangle((x1 - tw - 40, y, x1, y + 52), radius=26, fill=(245, 158, 11))
-    d.text((x1 - tw / 2 - 20, y + 26), texto, font=f, fill=(17, 24, 39), anchor="mm")
+    ic, gap, padx, h = 46, 18, 34, 84
+    w = padx * 2 + ic + gap + tw
+    x0 = (WIN[0] + WIN[2]) / 2 - w / 2
+    d.rounded_rectangle((x0 - 4, y - 4, x0 + w + 4, y + h + 4), radius=h / 2 + 4, fill=(17, 24, 39))
+    d.rounded_rectangle((x0, y, x0 + w, y + h), radius=h / 2, fill=(245, 158, 11))
+    cx, cy = x0 + padx, y + h / 2
+    for k in (0, ic / 2):
+        d.polygon([(cx + k, cy - 17), (cx + k + ic / 2, cy), (cx + k, cy + 17)], fill=(17, 24, 39))
+    d.text((x0 + padx + ic + gap, cy), texto, font=f, fill=(17, 24, 39), anchor="lm")
 
 
 _ISO = None
@@ -252,7 +260,7 @@ def ventanas_evento(evs, nombre):
 def tramo_salida(e, guion, durs=None):
     """Duración de la escena en el video y función tiempo de salida → tiempo de captura.
     La captura en video corre en tiempo real; si una escena dura más que su duración aprobada (máx. entre `seg` del guion y la
-    voz + 0,6 s), se comprimen SOLO sus tramos rotulados «» Acelerado» (eventos acelerado/timelapse), con un mínimo de 1 s.
+    voz + 0,6 s), se comprimen SOLO sus tramos rotulados «Tiempo acelerado» (eventos acelerado/timelapse), con un mínimo de 1 s.
     Así la escena 10 (series restantes en cámara rápida) dura lo aprobado y el total del video no cambia."""
     D = e["t1"] - e["t0"]
     g = guion.get(e["id"], {})
@@ -290,7 +298,7 @@ def cuadro(esc_meta, guion, app, t, sub=True, dur=None, org=(0.0, 0.0, DSF), t_s
         ventana(im, app, camara(esc_meta["cams"], t), org)
         evl = esc_meta.get("events", [])
         if any(a <= t <= b + 0.3 for nom in ("acelerado", "timelapse") for a, b in ventanas_evento(evl, nom)):
-            rotulo(im, "» Acelerado")
+            rotulo(im, "Tiempo acelerado")
     # La apertura también lleva subtítulo (accesibilidad sin sonido); va en la franja inferior, debajo de la placa.
     if sub and gid.get("sub"):
         pags = paginas_sub(gid["sub"], dur or 8)

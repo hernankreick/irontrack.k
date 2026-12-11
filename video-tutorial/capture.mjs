@@ -79,12 +79,17 @@ class Recorder {
     })();
   }
   async stopVideo() { this.grabando = false; if (this.loop) await this.loop; }
-  begin(esc) { this.cur = { n: esc.n, id: esc.id, t0: this.now(), cams: [], events: [], stills: [], extra: [] }; this.cam("full"); }
+  // Cada escena arranca con la cámara donde terminó la anterior (sin alejarse a pantalla entera y volver a acercarse).
+  begin(esc) {
+    this.cur = { n: esc.n, id: esc.id, t0: this.now(), cams: [], events: [], stills: [], extra: [] };
+    if (this.lastCams && this.lastCams.length) this.cur.cams.push({ ...this.lastCams[0], t: 0, dur: 0 }); else this.cam("full");
+  }
   end() { this.cur.t1 = this.now(); this.lastCams = this.cur.cams.slice(-1).map((k) => ({ ...k, t: 0, dur: 0 })); this.scenes.push(this.cur); this.cur = null; }
   ev(name) { this.cur.events.push({ t: this.now() - this.cur.t0, name }); }
   /** Cámara: "full" (pantalla entera), o un rect (css px) con escala s (px de salida por px css). */
   cam(target, s, dur = 0.9) {
     const k = { t: this.now() - this.cur.t0, dur };
+    if (!target) target = "full";
     if (target === "full") Object.assign(k, { cx: VW / 2, cy: VH / 2, s: 1440 / VH });
     else if (target === "width") Object.assign(k, { cx: VW / 2, cy: s.cy, s: S_FULL });
     else {
@@ -104,11 +109,35 @@ class Recorder {
 }
 
 const sleep = (page, s) => page.waitForTimeout(Math.round(s * 1000));
-async function box(loc) { await loc.scrollIntoViewIfNeeded().catch(() => {}); return loc.boundingBox(); }
-async function ring(page, rect, opts) { if (rect) await page.evaluate(([r, o]) => window.__vt && window.__vt.ring(r, o), [rect, opts || {}]); }
+/** Caja del elemento ya quieto: espera a que termine el desplazamiento o la animación (dos lecturas iguales seguidas).
+ *  Con fit:'contenido', la caja ajustada a lo que se ve (texto y controles), no a la fila de ancho completo. */
+async function box(loc, opts = {}) {
+  if (!(await loc.count().catch(() => 0))) return null; // el elemento no está: sin anillo ni cámara (nunca un hueco)
+  await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+  let prev = null;
+  for (let i = 0; i < 20; i++) {
+    const b = opts.fit === "contenido"
+      ? await loc.evaluate((el) => { const v = window.__vt.contenido(el); return { x: v.left, y: v.top, width: v.width, height: v.height }; }, null, { timeout: 1500 }).catch(() => null)
+      : await loc.boundingBox({ timeout: 1500 }).catch(() => null);
+    if (b && prev && ["x", "y", "width", "height"].every((k) => Math.abs(b[k] - prev[k]) < 0.5)) return b;
+    prev = b; await loc.page().waitForTimeout(60);
+  }
+  return prev;
+}
+/** Anillo sobre uno o varios elementos REALES (Locator): sigue al elemento en cada cuadro y se oculta si desaparece. */
+async function ring(page, target, opts) {
+  if (!target) return;
+  const locs = Array.isArray(target) ? target.filter(Boolean) : [target];
+  if (locs.length && typeof locs[0].elementHandle === "function") {
+    const hs = (await Promise.all(locs.map((l) => l.elementHandle({ timeout: 2000 }).catch(() => null)))).filter(Boolean);
+    if (hs.length) await page.evaluate(([els, o]) => window.__vt && window.__vt.ringEls(els, o), [hs, opts || {}]);
+    return;
+  }
+  await page.evaluate(([r, o]) => window.__vt && window.__vt.ring(r, o), [target, opts || {}]); // rectángulo fijo (sin uso en las escenas)
+}
 async function clearRings(page) { await page.evaluate(() => window.__vt && window.__vt.clear()); }
 function union(...rs) {
-  const v = rs.filter(Boolean); const x = Math.min(...v.map((r) => r.x)), y = Math.min(...v.map((r) => r.y));
+  const v = rs.filter(Boolean); if (!v.length) return null; const x = Math.min(...v.map((r) => r.x)), y = Math.min(...v.map((r) => r.y));
   return { x, y, width: Math.max(...v.map((r) => r.x + r.width)) - x, height: Math.max(...v.map((r) => r.y + r.height)) - y };
 }
 /** El contenedor más interno (div) que contiene todos los textos dados. */
@@ -128,127 +157,144 @@ const ACCIONES = {
 
   async acceso(rec, page, D) {
     const inputs = page.locator("input");
-    rec.cam("full");
-    await sleep(page, 0.6);
-    await inputs.nth(0).tap(); await inputs.nth(0).pressSequentially(ALUMNA.email, { delay: 35 });
-    await inputs.nth(1).tap(); await inputs.nth(1).pressSequentially(PASSWORD_DEMO, { delay: 45 });
     const btn = page.getByRole("button", { name: /INGRESAR/i });
-    const b = await box(btn); await ring(page, b); rec.cam(union(b, await box(inputs.nth(0))), 2.4);
+    // La tarjeta de acceso, en primer plano desde el inicio (legible: campos, botón y aviso).
+    const tarjeta = union(await box(inputs.nth(0)), await box(btn));
+    rec.cam(tarjeta && { x: tarjeta.x - 16, y: tarjeta.y - 40, width: tarjeta.width + 32, height: tarjeta.height + 80 }, 3.0, 0.6);
+    await sleep(page, 0.5);
+    await inputs.nth(0).tap(); await inputs.nth(0).pressSequentially(ALUMNA.email, { delay: 30 });
+    await inputs.nth(1).tap(); await inputs.nth(1).pressSequentially(PASSWORD_DEMO, { delay: 40 });
+    await ring(page, btn);
     await rec.still();
-    await sleep(page, 0.6); await clearRings(page);
-    await btn.tap(); rec.ev("login");
-    await page.getByRole("button", { name: /Ver rutina completa/i }).waitFor({ timeout: 10000 });
-    rec.cam("full"); await sleep(page, 1.2);
-    await page.getByRole("button", { name: /Ver rutina completa/i }).tap();
-    await sleep(page, Math.max(0.8, D - 6));
+    await sleep(page, 0.5);
+    await clearRings(page); await btn.tap(); rec.ev("login");
+    rec.cam({ x: 16, y: VH * 0.38, width: VW - 32, height: VH * 0.55 }, 2.6, 0.5); // adonde aparece la hoja «Hoy toca»
+    const ver = page.getByRole("button", { name: /Ver rutina completa/i });
+    await ver.waitFor({ timeout: 10000 });
+    const hoja = await box(card(page, /hoy toca/i, "EMPEZAR", /Ver rutina completa/));
+    rec.cam(hoja || "full", 2.6, 0.6); await sleep(page, 0.5);
+    await ring(page, ver, { fit: "contenido", pad: 10, radius: 12 });
+    await sleep(page, Math.max(0.7, D - (rec.now() - rec.cur.t0) - 0.5));
+    await ver.tap(); await clearRings(page);
+    rec.cam("full", null, 0.5); await sleep(page, 0.4);
   },
 
   async semana(rec, page, D) {
     await scrollTop(page);
     const card1 = card(page, /esta semana/i, /días completados/);
-    const c = await box(card1); await ring(page, c); rec.cam(c, 2.9);
+    const c = await box(card1); await ring(page, card1); rec.cam(c, 2.9);
     await rec.still();
     await sleep(page, D * 0.45); await clearRings(page);
     const hoy = card(page, /hoy toca/i, /Semana 2 · Día 2/, "EMPEZAR");
-    const h = await box(hoy); await ring(page, h); rec.cam(h, 2.4);
+    const h = await box(hoy); await ring(page, hoy); rec.cam(h, 2.4);
     await rec.still("hoy");
-    await sleep(page, D * 0.5); await clearRings(page);
+    await sleep(page, Math.max(0.6, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
 
   async prescripcion(rec, page, D) {
     const day = page.getByRole("button", { name: /^\s*2?\s*Día 2/i }).first();
-    const d = await box(day); rec.cam(d, S_FULL); await sleep(page, 0.6);
-    await day.tap(); await sleep(page, 0.9);
+    const d = await box(day); await ring(page, day); rec.cam(d, S_FULL); await sleep(page, 0.6);
+    await day.tap(); await clearRings(page); await sleep(page, 0.6);
     const nombre = page.getByText("Sentadilla con barra", { exact: true }).first();
     const fila = nombre.locator("xpath=..");
-    const f = await box(fila); await ring(page, f, { pad: 8 }); rec.cam(f, 3.3);
+    const metaL0 = card(page, "4×8", "1m30s");
+    const f = union(await box(nombre, { fit: "contenido" }), await box(metaL0, { fit: "contenido" }));
+    await ring(page, [nombre, metaL0], { fit: "contenido", pad: 8 }); rec.cam(f && { x: f.x - 20, y: f.y - 30, width: f.width + 40, height: f.height + 60 }, 3.3);
     await rec.still("fila");
-    await sleep(page, D * 0.35); await clearRings(page);
-    // Prioridad de legibilidad: series × repeticiones, peso y pausa, en primer plano.
-    const meta = await box(card(page, "4×8", "1m30s"));
-    await ring(page, meta, { pad: 6, radius: 12 }); rec.cam(meta, 4.2);
+    await sleep(page, D * 0.3); await clearRings(page);
+    // Series × repeticiones, peso y pausa: el anillo abarca solo ese texto, no la fila entera.
+    const metaL = card(page, "4×8", "1m30s");
+    const meta = await box(metaL, { fit: "contenido" });
+    await ring(page, metaL, { fit: "contenido", pad: 6, radius: 10 }); rec.cam(meta && { x: meta.x - 20, y: meta.y - 24, width: meta.width + 40, height: meta.height + 48 }, 4.2);
     await rec.still();
-    await sleep(page, Math.max(1, D * 0.65 - 2.4)); await clearRings(page);
+    await sleep(page, Math.max(1, D - (rec.now() - rec.cur.t0) - 0.2)); await clearRings(page);
   },
 
   async notas(rec, page, D) {
     const nota = page.locator("[data-week-note]").first();
-    const n = await box(nota); await ring(page, n); rec.cam(n, 3.0);
+    const n = await box(nota); await ring(page, nota); rec.cam(n, 3.0);
     await rec.still("ejercicio");
     await sleep(page, D * 0.5); await clearRings(page);
     await scrollTop(page); await sleep(page, 0.3);
     const gen = card(page, /Nota de tu entrenador/i, /Gran semana/);
-    const g = await box(gen); await ring(page, g); rec.cam(g && { x: 12, y: g.y - 12, width: VW - 24, height: g.height + 24 }, 3.0); // ancho completo: sin cortar el encabezado
+    const g = await box(gen); await ring(page, gen); rec.cam(g && { x: 8, y: g.y - 16, width: VW - 16, height: g.height + 32 }, 3.0); // ancho de pantalla: sin cortar los bordes
     await rec.still();
-    await sleep(page, D * 0.45); await clearRings(page);
+    await sleep(page, Math.max(0.6, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
 
   async video(rec, page, D) {
+    // Escena pendiente de autorización (ver ETAPA3/INFORME): el reproductor real de YouTube no se puede cargar en este
+    // entorno (www.youtube.com bloqueado) ni se confirmó la licencia del video. Se muestra el botón real; no se sustituye
+    // el video por otro recurso.
     const nombre = page.getByText("Sentadilla con barra", { exact: true }).first();
     await nombre.scrollIntoViewIfNeeded();
     const btn = nombre.locator("xpath=ancestor::div[3]").getByRole("button", { name: "Ver video del ejercicio" }).first();
-    const b = await box(btn); await ring(page, b, { radius: 16 }); rec.cam(b, 2.6); await sleep(page, 1.0);
-    await clearRings(page); await btn.tap(); await sleep(page, 0.9);
-    rec.cam("width", { cy: VH * 0.42 });
+    const filaV = nombre.locator("xpath=ancestor::div[3]");
+    const fv = await box(filaV);
+    await ring(page, btn, { radius: 16 }); rec.cam(fv && { x: fv.x - 8, y: fv.y - 8, width: fv.width + 16, height: fv.height + 16 }, 2.6);
     await rec.still();
-    await sleep(page, Math.max(1, D - 2.6));
-    await page.keyboard.press("Escape"); await sleep(page, 0.5);
+    await sleep(page, Math.max(1, D - 0.4)); await clearRings(page);
   },
 
   async peso(rec, page, D) {
     await scrollTop(page);
     const emp = page.getByRole("button", { name: /^EMPEZAR$/ }).first();
-    const e = await box(emp); await ring(page, e); rec.cam(e, 2.2); await sleep(page, 0.9);
-    await clearRings(page); await emp.tap(); await sleep(page, 1.0);
-    const meta = await box(card(page, "4×8", "1m30s"));
-    await ring(page, meta, { pad: 6, radius: 12 }); rec.cam(meta && { x: meta.x - 18, y: meta.y - 30, width: meta.width + 36, height: meta.height + 60 }, 4.2); // lo indicado, bien grande
+    const e = await box(emp); await ring(page, emp); rec.cam(e, 2.2); await sleep(page, 0.8);
+    await emp.tap(); await clearRings(page); await sleep(page, 0.9);
+    const metaL = card(page, "4×8", "1m30s");
+    const meta = await box(metaL, { fit: "contenido" });
+    await ring(page, metaL, { fit: "contenido", pad: 6, radius: 10 });
+    rec.cam(meta && { x: meta.x - 20, y: meta.y - 30, width: meta.width + 40, height: meta.height + 60 }, 4.2);
     await sleep(page, D * 0.22); await clearRings(page);
-    // Abajo: el peso de la última vez (la app precarga 58 kg). Se ajusta con los controles REALES: «+» = 1 kg por toque.
+    // El peso de la última vez (la app precarga 58 kg); se ajusta con el «+» real (1 kg por toque).
     const kg = page.getByLabel("Peso en kg");
-    const k = await box(kg.locator("xpath=ancestor::div[2]"));
-    await ring(page, k); rec.cam(k, 2.9); rec.ev("peso:ultimo");
+    const grupo = kg.locator("xpath=ancestor::div[2]");
+    const k = await box(grupo);
+    await ring(page, grupo); rec.cam(k && { x: k.x - 14, y: k.y - 20, width: k.width + 28, height: k.height + 40 }, 2.9); rec.ev("peso:ultimo");
     await rec.still("ultimo");
-    await sleep(page, D * 0.18); await clearRings(page);
+    await sleep(page, D * 0.2); await clearRings(page);
     const mas = page.getByRole("button", { name: "Más 1 kg" });
-    const m = await box(mas); await ring(page, m, { radius: 12 });
-    for (let i = 0; i < 2; i++) { await sleep(page, 0.75); await mas.tap(); }
+    await ring(page, mas, { radius: 12 });
+    for (let i = 0; i < 2; i++) { await sleep(page, 0.7); await mas.tap(); }
     rec.ev("peso:ajustado");
     await sleep(page, 0.4); await clearRings(page);
-    await ring(page, k); await rec.still();
-    await sleep(page, Math.max(0.8, D * 0.2)); await clearRings(page);
+    await ring(page, kg, { radius: 12 }); await rec.still();
+    await sleep(page, Math.max(0.8, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
 
   async reps(rec, page, D) {
     const pill = page.getByRole("button", { name: "7", exact: true }).first();
     const row = pill.locator("xpath=..");
-    const r = await box(row); rec.cam(r, 2.7); await sleep(page, D * 0.45);
+    const r = await box(row, { fit: "contenido" });
+    // Encuadre ajustado a la fila de repeticiones (no a todo el ancho del panel).
+    rec.cam(r && { x: r.x - 12, y: r.y - 40, width: r.width + 24, height: r.height + 80 }, 3.2); await sleep(page, D * 0.4);
+    await ring(page, pill, { radius: 12 }); await sleep(page, 0.5);
     await pill.tap(); await sleep(page, 0.3);
-    const p = await box(pill); await ring(page, p, { radius: 12 });
     await rec.still();
-    await sleep(page, Math.max(0.8, D * 0.45)); await clearRings(page);
+    await sleep(page, Math.max(0.8, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
 
   async confirmar(rec, page, D) {
     const btn = page.getByRole("button", { name: /REGISTRAR SET 1/ });
-    const b = await box(btn); await ring(page, b); rec.cam(b, 2.4); await sleep(page, Math.max(1.2, D * 0.35));
+    const b = await box(btn); await ring(page, btn); rec.cam(b, 2.4); await sleep(page, Math.max(1.2, D * 0.3));
     await clearRings(page); await btn.tap(); rec.ev("registrar");
-    await page.getByText(/Serie guardada/).first().waitFor({ timeout: 8000 });
     const toast = page.getByText(/Serie guardada/).first();
+    await toast.waitFor({ timeout: 8000 });
     const t = await toast.boundingBox();
-    // El aviso real dura ~2 s: la cámara va directo a él, bien grande, y el anillo lo acompaña mientras está visible.
-    rec.cam(t ? { x: t.x - 30, y: t.y - 30, width: t.width + 60, height: t.height + 60 } : "full", 3.4, 0.45); await ring(page, t, { radius: 22 });
+    // El anillo sigue al aviso real y desaparece con él (no queda un recuadro vacío).
+    rec.cam(t ? { x: t.x - 30, y: t.y - 30, width: t.width + 60, height: t.height + 60 } : "full", 3.4, 0.45);
+    await ring(page, toast, { radius: 22 });
     await rec.still();
     await toast.waitFor({ state: "hidden", timeout: 6000 }).catch(() => {}); await clearRings(page);
     rec.cam("width", { cy: VH * 0.45 });
-    await sleep(page, Math.max(0.5, D - (rec.now() - rec.cur.t0)));
+    await sleep(page, Math.max(0.4, D - (rec.now() - rec.cur.t0)));
   },
 
   async descanso(rec, page, D) {
-    // Prioridad: respetar la pausa indicada. El temporizador real corre hasta el final (acelerado y rotulado);
-    // «Saltar descanso» se señala pero NO se toca.
+    // El temporizador real corre hasta el final (acelerado y rotulado); «Saltar descanso» se señala pero NO se toca.
     const aro = page.getByText(/^restante$/i).first();
     const a = await aro.boundingBox();
-    const tm = a ? { x: 40, y: a.y - 150, width: VW - 80, height: 330 } : null; // aro + «Saltar descanso»
+    const tm = a ? { x: 40, y: a.y - 150, width: VW - 80, height: 330 } : null;
     rec.cam(tm || "full", S_FULL);
     await sleep(page, 0.8);
     const skip = page.getByRole("button", { name: /Saltar descanso/ });
@@ -257,21 +303,22 @@ const ACCIONES = {
       for (let r = ms; r > 0 && await skip.count(); r -= 2000) { await page.clock.runFor(2000); await page.waitForTimeout(70); }
       rec.ev("acelerado:fin");
     };
-    await acelerar(50000);                       // ~1:30 → ~0:40
+    await acelerar(50000);
     await rec.still("temporizador");
-    const s = await skip.boundingBox();
-    if (s) { await ring(page, s); rec.cam(union(tm, s), S_FULL * 1.1); }
+    const s = await box(skip);
+    if (s) { await ring(page, skip); rec.cam(union(tm, s), S_FULL * 1.1); }
     rec.ev("saltar:visible");
-    await sleep(page, Math.max(2.5, D * 0.26));  // el temporizador sigue en tiempo real
+    await sleep(page, Math.max(2.5, D * 0.26));
     await clearRings(page);
-    await acelerar(60000);                       // hasta el final: aviso «¡Pausa lista!»
+    await acelerar(60000);
     await sleep(page, 0.5);
     const lista = card(page, /sets de hoy/i, /kg × 7/);
     const l = await box(lista);
-    const set2 = await page.getByText(/SET 2 de 4/i).first().boundingBox().catch(() => null);
-    await ring(page, l);
-    if (set2) await ring(page, { x: 24, y: set2.y - 8, width: VW - 48, height: set2.height + 16 });
-    rec.cam(union(l, set2 && { x: 24, y: set2.y, width: VW - 48, height: set2.height + 60 }), 2.6);
+    const set2L = page.getByText(/SET 2 de 4/i).first();
+    const set2 = await box(set2L).catch(() => null);
+    await ring(page, lista);
+    if (set2) await ring(page, set2L, { fit: "contenido", pad: 8 });
+    rec.cam(union(l, set2 && { x: set2.x, y: set2.y, width: set2.width, height: set2.height + 40 }), 2.6);
     await rec.still();
     await sleep(page, Math.max(0.8, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
@@ -288,41 +335,42 @@ const ACCIONES = {
     }
     rec.ev("timelapse:fin");
     const fin = page.getByRole("button", { name: /FINALIZAR ENTRENAMIENTO/ });
-    const f = await box(fin); await ring(page, f); rec.cam(f, 2.4); await sleep(page, 1.0);
-    await clearRings(page); await fin.tap();
+    const f = await box(fin); await ring(page, fin); rec.cam(f, 2.4); await sleep(page, 1.0);
+    await fin.tap(); await clearRings(page);
     await page.getByText(/Resumen de la sesión|Entrenamiento/).first().waitFor({ timeout: 10000 });
-    await sleep(page, 1.2);
+    // La cámara va al resumen recién cuando terminó de aparecer (sin cuadros a mitad de la transición).
     const res = card(page, /Duración/, /Volumen/, /Ejercicios/);
-    const r = await res.boundingBox(); rec.cam(r ? { ...r, y: r.y - 150, height: r.height + 300 } : "full", S_FULL);
+    const r = await box(res);
+    rec.cam(r ? { x: r.x - 12, y: r.y - 150, width: r.width + 24, height: r.height + 300 } : "full", S_FULL, 0.6);
+    await ring(page, res);
     await rec.still();
-    await sleep(page, Math.max(1, D - 4));
+    await sleep(page, Math.max(1, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
 
   async progreso(rec, page, D) {
     const cerrar = page.getByRole("button", { name: /^Cerrar$/ });
-    if (await cerrar.count()) { await cerrar.first().tap(); await sleep(page, 1.2); }
-    await scrollTop(page);
-    const card1 = card(page, /esta semana/i, /días completados/);
-    const c = await box(card1); await ring(page, c); rec.cam(c, 2.9); await sleep(page, D * 0.35);
-    await rec.still("semana");
-    await clearRings(page);
+    if (await cerrar.count()) { await cerrar.first().tap(); rec.cam({ x: 16, y: 60, width: VW - 32, height: 420 }, 2.4, 0.5); await sleep(page, 1.0); }
+    // Tras finalizar, la vista es el plan de la semana: «Plan de la semana · 3 días · 2 completados» y el Día 2 con su tilde.
+    const titulo = page.getByText(/^Plan de la semana$/).first();
+    const cuenta = page.getByText(/\d+ días · \d+ completados/).first();
     const dia = page.getByRole("button", { name: /Día 2/i }).first();
-    const d = await box(dia); await ring(page, d); rec.cam(d, 2.6);
+    const t = await box(titulo); const c = await box(cuenta); const d = await box(dia);
+    rec.cam(union(t, c, d), 2.6);
+    await ring(page, [titulo, cuenta], { fit: "contenido", pad: 8 });
+    await rec.still("semana");
+    await sleep(page, D * 0.4); await clearRings(page);
+    await ring(page, dia);
     await rec.still();
-    await sleep(page, Math.max(1, D * 0.5)); await clearRings(page);
+    await sleep(page, Math.max(1, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
 
   async pdf(rec, page, D) {
-    // PR #199: «Descargar PDF» genera el .pdf en el teléfono y abre Compartir. Chromium no tiene la hoja Compartir:
-    // aquí se captura el toque (y se comprueba que sale un .pdf real); la hoja Compartir y «Guardar en Archivos»
-    // vienen de la grabación del dueño en su iPhone (guion/GRABACION-IPHONE-ESCENA12.md), que se inserta al componer
-    // a partir del evento «pdf». «Imprimir rutina» se señala al final, sin tocarlo.
+    // PR #199: «Descargar PDF» genera el .pdf y abre Compartir. Chromium no tiene la hoja Compartir: se simula
+    // navigator.share y se guarda el archivo que entrega la app (comprueba que es el PDF real). Solo se señala
+    // «Descargar PDF»; «Imprimir rutina» no se resalta.
     const btn = page.getByRole("button", { name: /Descargar PDF/i });
-    const imp = page.getByRole("button", { name: /Imprimir rutina/i });
-    const b = await box(btn); await ring(page, b); rec.cam(b, 2.4); await sleep(page, D * 0.2);
-    await clearRings(page);
-    // Como en el iPhone: el navegador ofrece Compartir con archivos. Chromium no lo tiene, así que se simula y el archivo
-    // que la app entrega se guarda (comprueba que es el PDF real); el aviso es el mismo que ve el alumno en el teléfono.
+    const b = await box(btn); await ring(page, btn); rec.cam(b && { x: b.x - 10, y: b.y - 40, width: b.width + 20, height: b.height + 110 }, 2.4);
+    await sleep(page, Math.max(1.2, D * 0.35));
     await page.evaluate(() => {
       window.__vtPdf = null;
       navigator.canShare = (d) => !!(d && d.files && d.files.length);
@@ -343,25 +391,28 @@ const ACCIONES = {
       rec.cur.extra.push({ name: "pdf-sin-compartir", t: rec.now() - rec.cur.t0 });
     }
     await rec.still();
-    // El aviso «PDF listo…» se va solo; recién entonces se señala «Imprimir rutina» (sin taparlo).
-    for (let k = 0; k < 45 && await page.getByText(/PDF listo para guardar o compartir/).count(); k++) await page.waitForTimeout(100);
-    const p = await box(imp).catch(() => null);
-    if (p) { await ring(page, p); rec.cam(p, 2.4); rec.ev("imprimir:visible"); }
-    await rec.still("imprimir");
-    await sleep(page, Math.max(1, D * 0.4)); await clearRings(page);
+    await sleep(page, Math.max(0.8, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
 
   async chat(rec, page, D) {
     const fab = page.getByRole("button", { name: /💬/ });
-    const f = await box(fab); await ring(page, f, { radius: 30 }); rec.cam("full"); await sleep(page, D * 0.15);
-    await clearRings(page); await fab.tap(); await sleep(page, 1.0);
+    const f = await box(fab);
+    await ring(page, fab, { radius: 30 }); rec.cam(f ? { x: f.x - 150, y: f.y - 220, width: f.width + 160, height: f.height + 240 } : "full", 2.6);
+    await sleep(page, 1.0);
+    await fab.tap(); await clearRings(page); await sleep(page, 0.6);
+    // Primer plano del panel del chat apenas se abre (legible), y del campo mientras se escribe.
     const inp = page.getByLabel("Escribí un mensaje");
-    await inp.tap(); await inp.pressSequentially("Me equivoqué: la serie 2 fue de 58 kg, no de 60.", { delay: 20 });
-    await page.getByRole("button", { name: /Enviar mensaje/ }).tap(); await sleep(page, 1.0);
-    const panel = card(page, "Chat con Entrenador", /Escribí un mensaje|Me equivoqué/);
-    const p = await box(panel); rec.cam(p, S_FULL * 1.05);
+    const panel = page.locator("div").filter({ has: page.getByText("Chat con Entrenador") }).filter({ has: inp }).last();
+    const p = await box(panel); rec.cam(p, S_FULL * 1.15, 0.6);
+    await inp.tap(); await inp.pressSequentially("Me equivoqué: la serie 2 fue de 58 kg, no de 60.", { delay: 18 });
+    const env = page.getByRole("button", { name: /Enviar mensaje/ });
+    await ring(page, env, { radius: 14 }); await sleep(page, 0.4);
+    await env.tap(); await clearRings(page); await sleep(page, 0.6);
+    const mio = page.getByText(/Me equivoqué: la serie 2/).last();
+    const m = await box(mio.locator("xpath=..")); await ring(page, mio.locator("xpath=.."), { radius: 16 });
+    rec.cam(m ? union(m, { x: m.x, y: m.y - 120, width: m.width, height: 10 }) : p, S_FULL * 1.25, 0.6);
     await rec.still();
-    await sleep(page, Math.max(1, D * 0.4));
+    await sleep(page, Math.max(1, D - (rec.now() - rec.cur.t0))); await clearRings(page);
   },
 };
 
