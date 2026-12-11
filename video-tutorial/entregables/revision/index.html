@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IronTrack · revisión del videotutorial</title>
+<meta name="claude:search" content="Revisión del videotutorial vertical de una app de entrenamiento: tres muestras de voz femenina con licencia comercial, versión visual corregida sin voz, aviso sobre el video de YouTube de la escena 5 e informe de errores corregidos.">
+<style>
+/* VOICE: entrega de estudio, sobria y precisa
+   IDEA: el pliego de entrega de una productora: el corte, su guion y su control de calidad
+   PICTURE: el video vertical en su marco de teléfono, arriba de todo
+   COLOUR and TYPE: azul noche de la marca, azul eléctrico de acento; Barlow Condensed (marca) + Inter
+   LAYOUT: una columna; video y datos clave primero, luego guion, voz, subtítulos e informe */
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Inter:wght@400;600;700&display=swap");
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fc,#0b1220);--card:light-dark(#fff,#111b2e);--ink:light-dark(#0b1220,#e8eefc);--mut:light-dark(#4b5a74,#9fb0cf);--line:light-dark(#d7e0ef,#22324d);--acc:#2563eb;--acc2:light-dark(#1d4ed8,#60a5fa);--ok:light-dark(#15803d,#4ade80);--obs:light-dark(#b45309,#fbbf24);--no:light-dark(#b91c1c,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1120px;margin:auto}
+h1{font:800 clamp(36px,6vw,52px)/1.05 "Barlow Condensed",Inter,sans-serif;margin:0 0 10px;text-wrap:balance}h1 span{color:var(--acc2)}
+h2{font:700 24px/1.2 Inter,sans-serif;margin:0 0 8px}h3{font:700 17px/1.3 Inter,sans-serif;margin:18px 0 6px}
+p,li{max-width:72ch}p{margin:0 0 12px}.mut{color:var(--mut);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.phone{background:#05080f;border:1px solid var(--line);border-radius:34px;padding:10px;box-shadow:0 18px 50px rgb(0 0 0/.35)}
+video{display:block;width:100%;aspect-ratio:9/16;border-radius:26px;background:#0b1220}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.kv b{display:block;font-size:22px;white-space:nowrap}.kv span{font-size:13px;color:var(--mut)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+button,.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.sec,.btn.sec{background:transparent;color:var(--acc2)}button:focus-visible,.btn:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.aviso{border-left:4px solid var(--obs);background:var(--card);padding:12px 16px;border-radius:0 12px 12px 0;margin:12px 0}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}nav.scroll a{flex:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14px;background:var(--card)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{font-weight:700;color:var(--acc2)}td.tm{white-space:nowrap;font-variant-numeric:tabular-nums}.pant{display:block;color:var(--mut);font-size:14px;margin-top:4px}td.sub{color:var(--mut)}
+td.st{font-weight:700;white-space:nowrap}.ok{color:var(--ok)}.obs{color:var(--obs)}.no{color:var(--no)}
+ol li{margin-bottom:6px}pre{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;max-height:340px;overflow:auto;font-size:13px;white-space:pre-wrap}
+.hojas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}.hojas img{width:100%;border-radius:14px;border:1px solid var(--line)}
+#msg{min-height:22px;font-size:14px;color:var(--mut)}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
+
+.mus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.mu{margin:0}.mu figcaption{margin-top:10px;display:grid;gap:6px}.mu .phone{border-radius:26px;padding:6px}.mu video{border-radius:20px}
+code{font-size:.9em}
+</style></head><body>
+<section class="band top">
+  <div class="phone"><video controls playsinline preload="metadata" poster="poster.jpg" src="IronTrack-tutorial-version-visual.mp4"></video></div>
+  <div>
+    <h1>Videotutorial del alumno · <span>revisión</span></h1>
+    <p>Versión visual corregida, <b>sin narración</b> y con subtítulos. La narración completa se genera cuando apruebes una de las tres voces de abajo.</p>
+    <div class="kv"><div><b>1:54.5</b><span>duración provisoria</span></div><div><b>1080×1920</b><span>vertical, 30 fps, H.264</span></div><div><b>16</b><span>errores visuales corregidos</span></div><div><b>3</b><span>voces femeninas para elegir</span></div></div>
+    <div class="btns"><button data-f="IronTrack-tutorial-version-visual.mp4">Guardar la versión visual</button><button class="sec" data-f="IronTrack-tutorial-version-visual.srt">Guardar subtítulos (.srt)</button></div>
+    <div id="msg" role="status"></div>
+    <nav class="scroll"><a href="#voces">Voces</a><a href="#escena5">Escena 5</a><a href="#errores">Errores corregidos</a></nav>
+  </div>
+</section>
+<section class="band" id="voces"><h2>Elegí una voz</h2>
+<p>Las tres usan el mismo fragmento: escena 9, 37 palabras, unos 13 s. Son gratuitas y su licencia permite uso comercial. Tienen el volumen igualado y un ritmo de 155–165 palabras por minuto.</p>
+<div class="mus"><figure class="mu"><div class="phone"><video controls playsinline preload="metadata" poster="poster-A.jpg" src="muestra-A-chatterbox-latam.mp4"></video></div>
+<figcaption><b>Muestra A</b> · Chatterbox · español latinoamericano<span class="mut">Motor MIT. Clonada de una hablante argentina (corpus SLR61, CC BY-SA 4.0). 163 palabras/min.</span><button class="sec" data-f="muestra-A-chatterbox-latam.mp4">Guardar muestra A</button></figcaption></figure>
+<figure class="mu"><div class="phone"><video controls playsinline preload="metadata" poster="poster-B.jpg" src="muestra-B-chatterbox-v3.mp4"></video></div>
+<figcaption><b>Muestra B</b> · Chatterbox v3 · general<span class="mut">Motor MIT. Clonada de otra hablante argentina (SLR61, CC BY-SA 4.0); tono más grave. 162 palabras/min.</span><button class="sec" data-f="muestra-B-chatterbox-v3.mp4">Guardar muestra B</button></figcaption></figure>
+<figure class="mu"><div class="phone"><video controls playsinline preload="metadata" poster="poster-C.jpg" src="muestra-C-kokoro.mp4"></video></div>
+<figcaption><b>Muestra C</b> · Kokoro · ef_dora<span class="mut">Apache 2.0, sin clonar y sin obligaciones extra. Español neutro con seseo, no rioplatense. 162 palabras/min.</span><button class="sec" data-f="muestra-C-kokoro.mp4">Guardar muestra C</button></figcaption></figure></div>
+<h3>Referencia: la voz femenina que te mostré antes</h3>
+<figure class="mu" style="max-width:300px"><div class="phone"><video controls playsinline preload="metadata" poster="poster-ref.jpg" src="referencia-voz-femenina-anterior.mp4"></video></div>
+<figcaption><span class="mut">Solo para comparar. Su licencia no permite uso comercial.</span></figcaption></figure>
+<div class="aviso"><b>Qué implica cada licencia.</b>
+<ul>
+<li><b>C (Kokoro):</b> no tiene obligaciones extra.</li>
+<li><b>A y B:</b> se clonaron de un corpus CC BY-SA 4.0. Hay que dar atribución y es posible que el video tenga que compartirse con la misma licencia (no es seguro). Además, llevan una marca de agua inaudible que las identifica como voz sintética.</li>
+</ul>
+<b>Límite de la verificación:</b> la transcripción automática confirma las palabras, pero no distingue con seguridad «descansá» de «descansa». El voseo y la naturalidad los tenés que juzgar escuchando.</div>
+</section>
+<section class="band" id="escena5"><h2>Escena 5: video real de YouTube</h2>
+<div class="aviso"><p>La «Sentadilla con barra» de la app apunta a <code>youtube.com/watch?v=bEv6CCg2BC8</code>. <b>No lo incorporé, y tampoco lo reemplacé por otro recurso</b>, por dos razones:</p>
+<ul>
+<li><b>Técnica:</b> este entorno bloquea YouTube y sus servidores de video, así que no pude abrirlo ni comprobar que muestre ese ejercicio.</li>
+<li><b>Derechos:</b> no pude ver su licencia. Grabarlo dentro de un video que se comparte requiere que el canal sea tuyo, permiso del autor o licencia Creative Commons BY.</li>
+</ul>
+<p>Mientras tanto, la escena muestra el botón ▶ real resaltado, sin la figura animada. Si confirmás los derechos y habilitás esos sitios en la configuración del entorno, grabo el toque en ▶, la apertura del reproductor y el ejercicio.</p></div>
+</section>
+<section class="band" id="errores"><h2>Errores encontrados y corregidos</h2>
+<p class="mut">Revisión cuadro a cuadro (2 por segundo) de la versión anterior y de la corregida. Los recuadros se dibujan sobre el elemento real de la app y lo siguen en cada cuadro. Si el elemento desaparece, el recuadro se oculta. Los toques caen en el centro del elemento tocado.</p>
+<table class="stack"><thead><tr><th>Momento</th><th>Error</th><th>Corrección</th></tr></thead><tbody>
+<tr><td class="tm">0:07–0:10</td><td>Pantalla de acceso chica y poco legible</td><td>La tarjeta de acceso entra en primer plano desde el inicio (campos, botón y aviso legibles)</td></tr>
+<tr><td class="tm">0:11–0:12</td><td>«Ver rutina completa» chico y sin resaltar</td><td>La cámara va a la hoja «Hoy toca» y se resalta «Ver rutina completa» antes del toque</td></tr>
+<tr><td class="tm">0:24, 0:43–0:45</td><td>El recuadro de «4×8 60kg 1m30s» ocupaba toda la fila (espacio vacío)</td><td>El recuadro se ajusta al contenido visible del elemento (texto y controles), calculado en el DOM</td></tr>
+<tr><td class="tm">0:21</td><td>El recuadro de la fila del ejercicio abarcaba también la nota</td><td>Recuadro solo sobre «Sentadilla con barra» y «4×8 60kg 1m30s»</td></tr>
+<tr><td class="tm">0:36–0:37</td><td>Botón ▶ y nombre cortados en el borde</td><td>Encuadre de la fila completa del ejercicio con margen</td></tr>
+<tr><td class="tm">0:41, 1:04</td><td>El punto de toque quedaba sobre la pantalla siguiente</td><td>El indicador se borra en el mismo cuadro en que el elemento tocado desaparece o se mueve</td></tr>
+<tr><td class="tm">1:07</td><td>Recuadro vacío cuando se iba el aviso «Serie guardada»</td><td>El recuadro sigue al aviso real y se oculta con él</td></tr>
+<tr><td class="tm">Al registrar</td><td>Recuadro un instante sobre el botón ya tapado por el descanso</td><td>El recuadro se quita antes del toque</td></tr>
+<tr><td class="tm">Inicio de cada escena</td><td>Alejamiento a pantalla entera y vuelta a acercar (parpadeo de zoom)</td><td>Cada escena arranca con la cámara donde terminó la anterior</td></tr>
+<tr><td class="tm">1:26</td><td>Resumen a mitad de la transición</td><td>La cámara espera a que el resumen termine de aparecer; se resalta el bloque de métricas</td></tr>
+<tr><td class="tm">1:33–1:35</td><td>Recuadro sobre el encabezado (vacío): la tarjeta buscada no existía después de finalizar</td><td>Se resaltan «Plan de la semana · 3 días · 2 completados» y el Día 2 con su tilde</td></tr>
+<tr><td class="tm">Escena 11</td><td>La voz decía «última marca y récord», que no se veía en pantalla</td><td>Texto nuevo: «El día queda completo, y el plan de la semana suma tu avance.»</td></tr>
+<tr><td class="tm">1:46–1:49</td><td>Recuadro sobre «Imprimir rutina»</td><td>Se eliminó: solo se resalta «Descargar PDF»</td></tr>
+<tr><td class="tm">0:53–0:54, 1:46–1:50</td><td>Tiempos muertos</td><td>Escenas 11 y 12 más cortas; cada escena termina al terminar su narración (+0,6 s)</td></tr>
+<tr><td class="tm">1:51–1:55</td><td>Chat chico e ilegible</td><td>Primer plano del panel apenas se abre, del campo mientras se escribe y del mensaje enviado</td></tr>
+<tr><td class="tm">Escenas 9 y 10</td><td>Rótulo «» Acelerado» chico</td><td>Píldora grande centrada «Tiempo acelerado» con el símbolo de avance rápido dibujado (sin emoji)</td></tr>
+</tbody></table></section>
+<script>{
+const msg=document.getElementById('msg');const say=(t)=>{msg.textContent=t};
+let dl=null;const ready=(async()=>{try{dl=window.claude?await window.claude.use('downloads'):null}catch(_){dl=null}})();
+async function guardar(url){await ready;const type=url.endsWith('.srt')?'application/x-subrip':'video/mp4';
+  try{const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();
+    if(dl){say('Preparando…');await dl.save({filename:url,data:new Blob([b],{type})});say('Listo: '+url);}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=url;document.body.append(a);a.click();a.remove();}
+  }catch(err){say('No se pudo guardar desde aquí. Mantené apretado el video para guardarlo.');}}
+document.querySelectorAll('button[data-f]').forEach((b)=>b.addEventListener('click',()=>guardar(b.dataset.f)));
+}</script>
+</body></html>
