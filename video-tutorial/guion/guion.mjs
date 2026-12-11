@@ -20,7 +20,7 @@ export const ESCENAS = [
   { n: 4, id: "notas", chip: "Paso 4 · Notas del entrenador", seg: 6.2,
     voz: "Leé las notas de tu entrenador: la general arriba, y la de cada ejercicio, debajo.",
     sub: "Leé las notas: la general arriba y la de cada ejercicio, debajo." },
-  { n: 5, id: "video", chip: "Paso 5 · Video del ejercicio", seg: 4.6,
+  { n: 5, id: "video", chip: "Paso 5 · Video del ejercicio", seg: 11,
     voz: "Con este botón ves el video del ejercicio.",
     sub: "Con este botón ves el video del ejercicio." },
   { n: 6, id: "peso", chip: "Paso 6 · Lo que hiciste de verdad", seg: 12,

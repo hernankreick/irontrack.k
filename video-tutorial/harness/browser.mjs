@@ -199,10 +199,14 @@ export async function openApp(browser, { dist, loggedIn = true, width = 390, hei
       const f = path.join(TOOLS, "node_modules", "@fontsource", pkg, "files", file);
       if (fs.existsSync(f)) return route.fulfill({ status: 200, headers: { "content-type": "font/woff2", "access-control-allow-origin": "*" }, body: fs.readFileSync(f) });
     }
-    if (u.hostname === "www.youtube.com" || u.hostname === "www.youtube-nocookie.com" || u.hostname === "img.youtube.com" || u.hostname === "i.ytimg.com") {
-      // Sin figura genérica ni miniaturas de terceros: la miniatura falla y la app oculta la imagen (onError).
-      // Se cuenta como pedido externo bloqueado, no como contenido propio.
-      return route.fulfill({ status: 404, body: "" });
+    // Reproductor y miniatura del ejercicio: video real de una persona haciendo sentadilla con barra
+    // (FitnessScape, CC BY 3.0, Wikimedia Commons). Se sirve desde el repositorio; no se contacta a YouTube.
+    if (u.hostname === "www.youtube.com" || u.hostname === "www.youtube-nocookie.com") {
+      if (u.pathname.startsWith("/embed/")) return route.fulfill({ status: 200, headers: { "content-type": "text/html" }, body: fs.readFileSync(path.join(assets, "sentadilla-reproductor.html")) });
+      if (u.pathname === "/vt/sentadilla.webm") return route.fulfill({ status: 200, headers: { "content-type": "video/webm", "accept-ranges": "none" }, body: fs.readFileSync(path.join(assets, "sentadilla-fitnessscape-cc-by.webm")) });
+    }
+    if (u.hostname === "img.youtube.com" || u.hostname === "i.ytimg.com") {
+      return route.fulfill({ status: 200, headers: { "content-type": "image/jpeg" }, body: fs.readFileSync(path.join(assets, "sentadilla-miniatura.jpg")) });
     }
     state.external.add(rq.method() + " " + u.hostname + u.pathname.slice(0, 40));
     return route.abort();

@@ -223,17 +223,31 @@ const ACCIONES = {
   },
 
   async video(rec, page, D) {
-    // Escena pendiente de autorización (ver ETAPA3/INFORME): el reproductor real de YouTube no se puede cargar en este
-    // entorno (www.youtube.com bloqueado) ni se confirmó la licencia del video. Se muestra el botón real; no se sustituye
-    // el video por otro recurso.
+    // Secuencia completa: toque en ▶, se abre el reproductor real de la app, se ve unos segundos la ejecución real de
+    // una sentadilla con barra (FitnessScape, CC BY 3.0, Wikimedia Commons) y se vuelve a la pantalla de entrenamiento.
     const nombre = page.getByText("Sentadilla con barra", { exact: true }).first();
     await nombre.scrollIntoViewIfNeeded();
-    const btn = nombre.locator("xpath=ancestor::div[3]").getByRole("button", { name: "Ver video del ejercicio" }).first();
     const filaV = nombre.locator("xpath=ancestor::div[3]");
+    const btn = filaV.getByRole("button", { name: "Ver video del ejercicio" }).first();
     const fv = await box(filaV);
     await ring(page, btn, { radius: 16 }); rec.cam(fv && { x: fv.x - 8, y: fv.y - 8, width: fv.width + 16, height: fv.height + 16 }, 2.6);
     await rec.still();
-    await sleep(page, Math.max(1, D - 0.4)); await clearRings(page);
+    await sleep(page, 1.6);
+    await btn.tap(); await clearRings(page);
+    const dlg = page.getByRole("dialog");
+    await dlg.waitFor({ state: "visible" });
+    const fr = await box(dlg.locator("iframe").first());
+    rec.cam(fr && { x: fr.x - 16, y: fr.y - 70, width: fr.width + 32, height: fr.height + 130 }, 3.2, 0.6); rec.ev("video:abierto");
+    await sleep(page, 0.8);
+    await page.waitForFunction(() => { const f = document.querySelector("[role=dialog] iframe"); const v = f && f.contentDocument && f.contentDocument.querySelector("video"); return !!v && v.readyState >= 3; }, null, { timeout: 8000 }).catch(() => {});
+    await rec.still("reproduciendo");
+    await sleep(page, 5.2); // la ejecución real del ejercicio
+    const cerrar = page.getByRole("button", { name: "Cerrar" }).first();
+    await ring(page, cerrar, { radius: 14 }); await sleep(page, 0.9);
+    await cerrar.tap(); await clearRings(page);
+    await dlg.waitFor({ state: "hidden" });
+    rec.cam(fv && { x: fv.x - 8, y: fv.y - 8, width: fv.width + 16, height: fv.height + 16 }, 0.8); rec.ev("video:cerrado");
+    await sleep(page, 1.0);
   },
 
   async peso(rec, page, D) {

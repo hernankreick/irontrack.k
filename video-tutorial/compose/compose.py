@@ -228,7 +228,8 @@ def placa_cierre(im, t=10.0):
 
 CREDITOS = ["Voz sintética: Chatterbox (Resemble AI, MIT).",
             "Timbre de referencia: Google, «Crowdsourced high-quality Argentinian",
-            "Spanish speech data set» (SLR61), CC BY-SA 4.0."]
+            "Spanish speech data set» (SLR61), CC BY-SA 4.0.",
+            "Video de sentadilla: FitnessScape, CC BY 3.0, Wikimedia Commons."]
 
 
 # ------------------------------------------------------------------ cámara
