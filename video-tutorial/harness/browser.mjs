@@ -199,12 +199,10 @@ export async function openApp(browser, { dist, loggedIn = true, width = 390, hei
       const f = path.join(TOOLS, "node_modules", "@fontsource", pkg, "files", file);
       if (fs.existsSync(f)) return route.fulfill({ status: 200, headers: { "content-type": "font/woff2", "access-control-allow-origin": "*" }, body: fs.readFileSync(f) });
     }
-    if ((u.hostname === "www.youtube.com" || u.hostname === "www.youtube-nocookie.com") && u.pathname.startsWith("/embed/")) {
-      return route.fulfill({ status: 200, headers: { "content-type": "text/html" }, body: fs.readFileSync(path.join(assets, "clip-demo.html")) });
-    }
-    if (u.hostname === "img.youtube.com" || u.hostname === "i.ytimg.com") {
-      // Miniaturas de YouTube: se reemplazan por el póster propio del clip de demostración.
-      return route.fulfill({ status: 200, headers: { "content-type": "image/svg+xml" }, body: fs.readFileSync(path.join(assets, "clip-poster.svg")) });
+    if (u.hostname === "www.youtube.com" || u.hostname === "www.youtube-nocookie.com" || u.hostname === "img.youtube.com" || u.hostname === "i.ytimg.com") {
+      // Sin figura genérica ni miniaturas de terceros: la miniatura falla y la app oculta la imagen (onError).
+      // Se cuenta como pedido externo bloqueado, no como contenido propio.
+      return route.fulfill({ status: 404, body: "" });
     }
     state.external.add(rq.method() + " " + u.hostname + u.pathname.slice(0, 40));
     return route.abort();
