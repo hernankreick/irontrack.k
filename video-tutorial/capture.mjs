@@ -239,7 +239,7 @@ const ACCIONES = {
     const fr = await box(dlg.locator("iframe").first());
     rec.cam(fr && { x: fr.x - 16, y: fr.y - 70, width: fr.width + 32, height: fr.height + 130 }, 3.2, 0.6); rec.ev("video:abierto");
     await sleep(page, 0.8);
-    await page.waitForFunction(() => { const f = document.querySelector("[role=dialog] iframe"); const v = f && f.contentDocument && f.contentDocument.querySelector("video"); return !!v && v.readyState >= 3; }, null, { timeout: 8000 }).catch(() => {});
+    await sleep(page, 0.6); // el video de la sentadilla se sirve en local; arranca al abrirse
     await rec.still("reproduciendo");
     await sleep(page, 5.2); // la ejecución real del ejercicio
     const cerrar = page.getByRole("button", { name: "Cerrar" }).first();
