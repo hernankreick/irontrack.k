@@ -1,8 +1,8 @@
-// Genera entregables/etapa3/index.html: entrega del corte final sin voz con guion, subtítulos, cómo incorporar la voz e informe.
-// Uso: node video-tutorial/entregables/pagina-etapa3.mjs <qa.json>
+// Genera entregables/final/index.html: entrega del videotutorial definitivo (voz Ald) con guion, subtítulos e informe.
+// Uso: node video-tutorial/entregables/pagina-etapa3.mjs <qa.json>   (lee y escribe en entregables/final/)
 // Lee de entregables/etapa3/: tiempos.json (inicio/fin de cada escena en el video) e IronTrack-tutorial-alumno.srt.
 import fs from "node:fs";
-const DIR = new URL("./etapa3/", import.meta.url);
+const DIR = new URL("./final/", import.meta.url);
 const G = await import(new URL("../guion/guion.mjs", import.meta.url));
 const ESC = G.ESCENAS.concat(G.CIERRE ? [{ ...G.CIERRE, n: G.ESCENAS.length, chip: "Cierre" }] : []);
 const T = JSON.parse(fs.readFileSync(new URL("tiempos.json", DIR), "utf8"));
@@ -29,11 +29,11 @@ const e = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 const f = (x) => Math.floor(x / 60) + ":" + (x % 60).toFixed(1).padStart(4, "0");
 const guion = ESC.map((s) => { const [a, b] = T[s.id]; return `<tr><td class="n">${s.n}</td><td class="tm">${f(a)}–${f(b)}</td><td><b>${e(s.chip)}</b><span class="pant">${e(PANT[s.id])}</span></td><td>${e(s.voz)}</td><td class="sub">${s.sub ? e(s.sub) : "(sin subtítulo)"}</td></tr>`; }).join("\n");
 const qa = QA.map(([k, v, ok]) => `<tr><td>${e(k)}</td><td>${e(v)}</td><td class="st ${ok === true ? "ok" : ok === false ? "no" : "obs"}">${ok === true ? "Aprobado" : ok === false ? "Falla" : "Observación"}</td></tr>`).join("\n");
-const V = "IronTrack-tutorial-alumno-preliminar-sin-voz.mp4";
+const V = "IronTrack-tutorial-alumno.mp4";
 const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IronTrack · videotutorial preliminar</title>
-<meta name="claude:search" content="Entrega del videotutorial vertical para alumnos de una app de entrenamiento: corte final con subtítulos y sin narración, guion de narración por escena, cómo incorporar la voz, subtítulos SRT e informe de calidad. Interfaz oscura azul pensada para el teléfono.">
+<title>IronTrack · videotutorial del alumno</title>
+<meta name="claude:search" content="Entrega del videotutorial vertical para alumnos de una app de entrenamiento: video definitivo con narración y subtítulos, guion de narración por escena, subtítulos SRT e informe de calidad. Interfaz oscura azul pensada para el teléfono.">
 <style>
 /* VOICE: entrega de estudio, sobria y precisa
    IDEA: el pliego de entrega de una productora: el corte, su guion y su control de calidad
@@ -73,23 +73,21 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
 <section class="band top">
   <div class="phone"><video controls playsinline preload="metadata" poster="poster.jpg" src="${V}"></video></div>
   <div>
-    <h1>Videotutorial del alumno · <span>corte final sin voz</span></h1>
-    <p>Corte completo con la interfaz real de IronTrack (main <b>1a8e26e</b>, con #199 y #200) y datos ficticios. Lleva subtítulos grabados y <b>no tiene narración</b>, mientras definimos la voz. Es el corte final: solo falta incorporar la voz.</p>
-    <div class="kv"><div><b>2:01.6</b><span>duración (121,6 s)</span></div><div><b>1080×1920</b><span>vertical, 30 fps</span></div><div><b>H.264 · AAC</b><span>High 4.0, faststart</span></div><div><b>16,8 MB</b><span>iPhone y WhatsApp</span></div></div>
+    <h1>Videotutorial del alumno · <span>versión definitiva</span></h1>
+    <p>Video definitivo con la interfaz real de IronTrack (main <b>1a8e26e</b>) y datos ficticios, narrado con la voz sintética Ald y con subtítulos grabados. Listo para compartir con los alumnos por WhatsApp.</p>
+    <div class="kv"><div><b>2:01.7</b><span>duración (121,7 s)</span></div><div><b>1080×1920</b><span>vertical, 30 fps</span></div><div><b>H.264 · AAC</b><span>High 4.0, faststart</span></div><div><b>18,9 MB</b><span>iPhone y WhatsApp</span></div></div>
     <div class="btns"><button id="dv">Guardar el video</button><button id="ds" class="sec">Guardar subtítulos (.srt)</button><button id="cs" class="sec">Copiar subtítulos</button></div>
     <div id="msg" role="status"></div>
     <p class="mut">Si «Guardar» no está disponible en tu navegador, mantené apretado el video y elegí «Guardar video», o abrilo con <a class="btn sec" style="min-height:0;padding:2px 8px" href="${V}">el archivo directo</a>.</p>
   </div>
 </section>
-<section class="band" style="padding-top:0"><nav class="scroll" aria-label="Secciones"><a href="#guion">Guion por escena</a><a href="#voz">Incorporar la voz</a><a href="#srt">Subtítulos SRT</a><a href="#calidad">Informe de calidad</a><a href="#hojas">Hojas de contactos</a></nav></section>
-<section class="band" id="guion"><h2>Guion definitivo de narración</h2>
+<section class="band" style="padding-top:0"><nav class="scroll" aria-label="Secciones"><a href="#guion">Guion por escena</a><a href="#srt">Subtítulos SRT</a><a href="#calidad">Informe de calidad</a><a href="#hojas">Hojas de contactos</a></nav></section>
+<section class="band" id="guion"><h2>Guion de narración</h2>
 <p>Una fila por escena, con el tiempo exacto en el video. Para grabar la voz en persona: un archivo por escena (<code>00-intro</code>, <code>01-acceso</code>…), 1 s de silencio antes y después, ritmo tranquilo. Cada texto entra en su escena con la voz de referencia; si te pasás, se puede decir menos (el subtítulo acompaña).</p>
 <table class="stack"><thead><tr><th>#</th><th>Tiempo</th><th>Qué se ve</th><th>Narración</th><th>Subtítulo</th></tr></thead><tbody>
 ${guion}
 </tbody></table>
 <h3>Pronunciación</h3><p>Voseo con acento final: tocá, entrá, marcá, leé, repetí, elegí, ajustalo, mandala, avisale. «4×8» se dice «cuatro por ocho». Los nombres de los botones se dicen tal cual: «Registrar set», «Saltar descanso», «Sets de hoy», «Finalizar entrenamiento», «Descargar PDF», «Imprimir rutina».</p></section>
-<section class="band" id="voz"><h2>Incorporar la voz</h2>
-<ol><li>Grabá un archivo por escena con el texto de la columna «Narración», con el nombre de su número: <code>00-intro</code>, <code>01-acceso</code> … <code>14-cierre</code> (.m4a de Notas de voz, sin editar).</li><li>Dejá 1 s de silencio antes y después; cada frase tiene que entrar en el tiempo de su escena.</li><li>Con los archivos en una carpeta, la composición final es un solo comando: <code>video-tutorial/componer-final.sh &lt;carpeta&gt;</code>. Mezcla la voz a −16 LUFS, conserva subtítulos, tiempos e imagen, y genera el .mp4 y el .srt.</li></ol></section>
 <section class="band" id="srt"><h2>Subtítulos SRT</h2><p>Los mismos textos y tiempos que los grabados en el video (22 subtítulos). Sirven para YouTube, Drive o un reproductor que los muestre aparte.</p>
 <pre id="srttxt">${e(SRT)}</pre></section>
 <section class="band" id="calidad"><h2>Informe de calidad audiovisual</h2>

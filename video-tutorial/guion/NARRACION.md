@@ -1,6 +1,6 @@
 # Guion de narración del videotutorial (para grabar en persona)
 
-Generado desde `guion/guion.mjs` (la misma fuente que usan el video y los subtítulos). Duración total: **121.3 s**.
+Generado desde `guion/guion.mjs` (la misma fuente que usan el video y los subtítulos). Duración total: **121.1 s**.
 
 ## Cómo grabar con el iPhone
 
@@ -23,9 +23,9 @@ Generado desde `guion/guion.mjs` (la misma fuente que usan el video y los subtí
 | 9 | `09-descanso` | 1:08.4 | 14.5 s | Temporizador de descanso (acelerado) con «Próximo: Sentadilla con barra · serie 2 de 4»; se señala «Saltar descanso» sin tocarlo; en 0:00 se cierra solo («¡Pausa lista!»); «Sets de hoy» y «SET 2 de 4». | Descansá el tiempo que indicó tu entrenador: el descanso también es entrenamiento. Saltar descanso, solo si tu entrenador te lo indica. Después, tu serie queda en Sets de hoy, y pasás a la serie dos. |
 | 10 | `10-completar` | 1:23.4 | 7.5 s | Resto de las series (acelerado), FINALIZAR ENTRENAMIENTO, resumen. | Repetí en cada serie. Al terminar, tocá Finalizar entrenamiento, y mirá tu resumen. |
 | 11 | `11-progreso` | 1:31.4 | 8.1 s | Plan: «2 de 3 días completados», Día 2 completado. | El día queda completo y la semana suma tu avance. En cada ejercicio ves tu última marca y tu récord. |
-| 12 | `12-pdf` | 1:40.0 | 9.7 s | Toque en «Descargar PDF» (botón resaltado) en la app. | Con el botón Descargar PDF, bajás tu rutina al teléfono para tenerla siempre a mano. |
-| 13 | `13-chat` | 1:50.2 | 8.0 s | Chat con el entrenador. | Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat. |
-| 14 | `14-cierre` | 1:58.7 | 2.1 s | Placa de cierre: isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.» | Y ahora sí: ¡a entrenar! |
+| 12 | `12-pdf` | 1:40.0 | 9.5 s | Toque en «Descargar PDF» (botón resaltado) en la app. | Con el botón Descargar PDF, bajás tu rutina al teléfono para tenerla siempre a mano. |
+| 13 | `13-chat` | 1:50.0 | 8.0 s | Chat con el entrenador. | Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat. |
+| 14 | `14-cierre` | 1:58.5 | 2.1 s | Placa de cierre: isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.» | Y ahora sí: ¡a entrenar! |
 
 ## Pronunciación
 
