@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:01,869
+Bienvenido a IronTrack.
+
+2
+00:00:01,869 --> 00:00:06,502
+En 2 minutos te enseño cómo registrar tus entrenamientos.
+
+3
+00:00:06,502 --> 00:00:12,012
+Entrá con tu email y la contraseña que te dio tu entrenador.
+
+4
+00:00:12,012 --> 00:00:18,816
+Arriba: la semana activa, los días completados y el día de hoy.
+
+5
+00:00:18,816 --> 00:00:25,032
+Tocá el día. 4×8 = 4 series de 8 repeticiones.
+
+6
+00:00:25,032 --> 00:00:28,815
+Al lado, el peso y la pausa.
+
+7
+00:00:28,815 --> 00:00:35,020
+Leé las notas: la general arriba y la de cada ejercicio, debajo.
+
+8
+00:00:35,020 --> 00:00:46,019
+Con este botón ves el video del ejercicio.
+
+9
+00:00:46,019 --> 00:00:53,991
+Arriba: lo indicado. Abajo: tu último peso. ¿Hoy usaste otro?
+
+10
+00:00:53,991 --> 00:00:58,565
+Ajustalo con + o −, 1 kg por toque.
+
+11
+00:00:58,565 --> 00:01:05,568
+Marcá las repeticiones hechas: si eran 8 y llegaste a 7, elegí 7.
+
+12
+00:01:05,568 --> 00:01:12,568
+Tocá «Registrar set» y esperá el aviso «Serie guardada».
+
+13
+00:01:12,568 --> 00:01:18,436
+Descansá lo que indicó tu entrenador: el descanso también es entrenamiento.
+
+14
+00:01:18,436 --> 00:01:22,426
+«Saltar descanso», solo si tu entrenador lo indica.
+
+15
+00:01:22,426 --> 00:01:26,572
+Tu serie queda en «Sets de hoy» y pasás a la serie 2.
+
+16
+00:01:26,572 --> 00:01:28,812
+Repetí en cada serie.
+
+17
+00:01:28,812 --> 00:01:34,572
+Al final, «Finalizar entrenamiento» y mirá tu resumen.
+
+18
+00:01:34,572 --> 00:01:39,595
+El día queda completo y el plan de la semana suma tu avance.
+
+19
+00:01:39,595 --> 00:01:45,601
+Con «Descargar PDF» bajás tu rutina al teléfono para tenerla siempre a mano.
+
+20
+00:01:45,601 --> 00:01:48,792
+Una serie registrada no se edita.
+
+21
+00:01:48,792 --> 00:01:54,110
+Si te equivocaste, avisale a tu entrenador por el chat.
