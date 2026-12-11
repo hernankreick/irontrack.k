@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IronTrack · videotutorial del alumno</title>
-<meta name="claude:search" content="Entrega del videotutorial vertical para alumnos de una app de entrenamiento: video definitivo con narración y subtítulos, guion de narración por escena, subtítulos SRT e informe de calidad. Interfaz oscura azul pensada para el teléfono.">
+<meta name="claude:search" content="Entrega del videotutorial vertical de una app de entrenamiento: video final narrado con voz femenina, subtítulos, créditos de la voz, aviso sobre el video de YouTube de la escena 5 e informe de errores corregidos.">
 <style>
 /* VOICE: entrega de estudio, sobria y precisa
    IDEA: el pliego de entrega de una productora: el corte, su guion y su control de calidad
@@ -37,159 +37,63 @@ ol li{margin-bottom:6px}pre{background:var(--card);border:1px solid var(--line);
 #msg{min-height:22px;font-size:14px;color:var(--mut)}
 pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+.mus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.mu{margin:0}.mu figcaption{margin-top:10px;display:grid;gap:6px}.mu .phone{border-radius:26px;padding:6px}.mu video{border-radius:20px}
+code{font-size:.9em}
+</style></head><body>
 <section class="band top">
   <div class="phone"><video controls playsinline preload="metadata" poster="poster.jpg" src="IronTrack-tutorial-alumno.mp4"></video></div>
   <div>
-    <h1>Videotutorial del alumno · <span>versión definitiva</span></h1>
-    <p>Video definitivo con la interfaz real de IronTrack (main <b>1a8e26e</b>) y datos ficticios, narrado con la voz sintética Ald y con subtítulos grabados. Listo para compartir con los alumnos por WhatsApp.</p>
-    <div class="kv"><div><b>2:01.7</b><span>duración (121,7 s)</span></div><div><b>1080×1920</b><span>vertical, 30 fps</span></div><div><b>H.264 · AAC</b><span>High 4.0, faststart</span></div><div><b>18,9 MB</b><span>iPhone y WhatsApp</span></div></div>
-    <div class="btns"><button id="dv">Guardar el video</button><button id="ds" class="sec">Guardar subtítulos (.srt)</button><button id="cs" class="sec">Copiar subtítulos</button></div>
+    <h1>Videotutorial del alumno · <span>versión final</span></h1>
+    <p>Video final narrado con la <b>voz B</b> que elegiste, subtítulos grabados y los recuadros corregidos. Listo para compartir por WhatsApp.</p>
+    <div class="kv"><div><b>1:51.8</b><span>duración</span></div><div><b>1080×1920</b><span>vertical, 30 fps, H.264 + AAC</span></div><div><b>17,1 MB</b><span>iPhone y WhatsApp</span></div><div><b>−16 LUFS</b><span>volumen normalizado</span></div></div>
+    <div class="btns"><button data-f="IronTrack-tutorial-alumno.mp4">Guardar el video</button><button class="sec" data-f="IronTrack-tutorial-alumno.srt">Guardar subtítulos (.srt)</button></div>
     <div id="msg" role="status"></div>
-    <p class="mut">Si «Guardar» no está disponible en tu navegador, mantené apretado el video y elegí «Guardar video», o abrilo con <a class="btn sec" style="min-height:0;padding:2px 8px" href="IronTrack-tutorial-alumno.mp4">el archivo directo</a>.</p>
+    <nav class="scroll"><a href="#voces">Voz y créditos</a><a href="#escena5">Escena 5</a><a href="#errores">Errores corregidos</a></nav>
   </div>
 </section>
-<section class="band" style="padding-top:0"><nav class="scroll" aria-label="Secciones"><a href="#guion">Guion por escena</a><a href="#srt">Subtítulos SRT</a><a href="#calidad">Informe de calidad</a><a href="#hojas">Hojas de contactos</a></nav></section>
-<section class="band" id="guion"><h2>Guion de narración</h2>
-<p>Una fila por escena, con el tiempo exacto en el video. Para grabar la voz en persona: un archivo por escena (<code>00-intro</code>, <code>01-acceso</code>…), 1 s de silencio antes y después, ritmo tranquilo. Cada texto entra en su escena con la voz de referencia; si te pasás, se puede decir menos (el subtítulo acompaña).</p>
-<table class="stack"><thead><tr><th>#</th><th>Tiempo</th><th>Qué se ve</th><th>Narración</th><th>Subtítulo</th></tr></thead><tbody>
-<tr><td class="n">0</td><td class="tm">0:00.0–0:06.6</td><td><b>IronTrack · Tutorial</b><span class="pant">Placa de apertura: isotipo, IRON TRACK, «Tutorial para alumnos».</span></td><td>Bienvenido a IronTrack. En dos minutos te enseño cómo registrar tus entrenamientos.</td><td class="sub">Bienvenido a IronTrack. En 2 minutos te enseño cómo registrar tus entrenamientos.</td></tr>
-<tr><td class="n">1</td><td class="tm">0:06.6–0:12.1</td><td><b>Paso 1 · Entrar</b><span class="pant">Email y contraseña de demo; toque en INGRESAR.</span></td><td>Entrá con tu correo y la contraseña que te dio tu entrenador.</td><td class="sub">Entrá con tu email y la contraseña que te dio tu entrenador.</td></tr>
-<tr><td class="n">2</td><td class="tm">0:12.1–0:18.9</td><td><b>Paso 2 · Semana y día</b><span class="pant">«Esta semana · 1 de 3 días completados» y «Hoy toca · Día 2».</span></td><td>Arriba, ves la semana activa, cuántos días completaste, y qué día te toca hoy.</td><td class="sub">Arriba: la semana activa, los días completados y el día de hoy.</td></tr>
-<tr><td class="n">3</td><td class="tm">0:18.9–0:28.9</td><td><b>Paso 3 · Qué te pide tu entrenador</b><span class="pant">Toque en Día 2; primer plano de «4×8 · 60kg · 1m30s».</span></td><td>Tocá el día para ver los ejercicios. Cuatro por ocho son cuatro series de ocho repeticiones. Al lado, el peso y la pausa.</td><td class="sub">Tocá el día. 4×8 = 4 series de 8 repeticiones. Al lado, el peso y la pausa.</td></tr>
-<tr><td class="n">4</td><td class="tm">0:28.9–0:35.5</td><td><b>Paso 4 · Notas del entrenador</b><span class="pant">Nota general y nota del ejercicio.</span></td><td>Leé las notas de tu entrenador: la general arriba, y la de cada ejercicio, debajo.</td><td class="sub">Leé las notas: la general arriba y la de cada ejercicio, debajo.</td></tr>
-<tr><td class="n">5</td><td class="tm">0:35.5–0:40.2</td><td><b>Paso 5 · Video del ejercicio</b><span class="pant">Botón de reproducir; se abre el clip de demostración propio.</span></td><td>Con este botón ves el video del ejercicio.</td><td class="sub">Con este botón ves el video del ejercicio.</td></tr>
-<tr><td class="n">6</td><td class="tm">0:40.2–0:54.5</td><td><b>Paso 6 · Lo que hiciste de verdad</b><span class="pant">EMPEZAR; arriba lo indicado; PESO con el último (58 kg) y dos toques en «+» hasta 60.</span></td><td>Tocá el botón Empezar. En la parte de arriba, lo que te pidió tu entrenador. Abajo, el peso de tu última vez: si hoy usaste otro, ajustalo con más o menos, un kilo por toque.</td><td class="sub">Arriba: lo indicado. Abajo: tu último peso. ¿Hoy usaste otro? Ajustalo con + o −, 1 kg por toque.</td></tr>
-<tr><td class="n">7</td><td class="tm">0:54.5–1:01.6</td><td><b>Paso 7 · Repeticiones hechas</b><span class="pant">Se toca «7» en REPS (pedían 8).</span></td><td>Después marcá las repeticiones que hiciste. Si te pedían ocho y llegaste a siete, elegí siete.</td><td class="sub">Marcá las repeticiones hechas: si eran 8 y llegaste a 7, elegí 7.</td></tr>
-<tr><td class="n">8</td><td class="tm">1:01.6–1:08.6</td><td><b>Paso 8 · Confirmar la serie</b><span class="pant">REGISTRAR SET 1 y el aviso «Serie guardada».</span></td><td>Tocá Registrar set, y esperá el aviso Serie guardada: confirma que quedó registrada.</td><td class="sub">Tocá «Registrar set» y esperá el aviso «Serie guardada».</td></tr>
-<tr><td class="n">9</td><td class="tm">1:08.6–1:23.6</td><td><b>Paso 9 · Descanso</b><span class="pant">Descanso acelerado y rotulado con «Próximo: Sentadilla con barra · serie 2 de 4»; «Saltar descanso» señalado sin tocarlo; en 0:00 se cierra solo; «Sets de hoy» y «SET 2 de 4».</span></td><td>Descansá el tiempo que indicó tu entrenador: el descanso también es entrenamiento. Saltar descanso, solo si tu entrenador te lo indica. Después, tu serie queda en Sets de hoy, y pasás a la serie dos.</td><td class="sub">Descansá lo que indicó tu entrenador: el descanso también es entrenamiento. «Saltar descanso», solo si tu entrenador lo indica. Tu serie queda en «Sets de hoy» y pasás a la serie 2.</td></tr>
-<tr><td class="n">10</td><td class="tm">1:23.6–1:31.6</td><td><b>Paso 10 · Terminar</b><span class="pant">Series restantes en cámara rápida (rotulado), FINALIZAR ENTRENAMIENTO y resumen.</span></td><td>Repetí en cada serie. Al terminar, tocá Finalizar entrenamiento, y mirá tu resumen.</td><td class="sub">Repetí en cada serie. Al final, «Finalizar entrenamiento» y mirá tu resumen.</td></tr>
-<tr><td class="n">11</td><td class="tm">1:31.6–1:40.4</td><td><b>Paso 11 · Tu progreso</b><span class="pant">«2 de 3 días completados»; Día 2 completado.</span></td><td>El día queda completo y la semana suma tu avance. En cada ejercicio ves tu última marca y tu récord.</td><td class="sub">El día queda completo. En cada ejercicio ves tu última marca y tu récord.</td></tr>
-<tr><td class="n">12</td><td class="tm">1:40.4–1:50.6</td><td><b>Paso 12 · Rutina en PDF</b><span class="pant">Toque en «Descargar PDF» (botón resaltado) y el aviso «PDF listo para guardar o compartir».</span></td><td>Con el botón Descargar PDF, bajás tu rutina al teléfono para tenerla siempre a mano.</td><td class="sub">Con «Descargar PDF» bajás tu rutina al teléfono para tenerla siempre a mano.</td></tr>
-<tr><td class="n">13</td><td class="tm">1:50.6–1:59.1</td><td><b>Paso 13 · ¿Te equivocaste?</b><span class="pant">Chat con el entrenador.</span></td><td>Una serie registrada no se puede editar. Si te equivocaste, avisale a tu entrenador por el chat.</td><td class="sub">Una serie registrada no se edita. Si te equivocaste, avisale a tu entrenador por el chat.</td></tr>
-<tr><td class="n">14</td><td class="tm">1:59.1–2:01.7</td><td><b>Cierre</b><span class="pant">Isotipo, «¡A entrenar!», «¿Dudas? Escribile a tu entrenador por el chat.»</span></td><td>Y ahora sí: ¡a entrenar!</td><td class="sub">(sin subtítulo)</td></tr>
-</tbody></table>
-<h3>Pronunciación</h3><p>Voseo con acento final: tocá, entrá, marcá, leé, repetí, elegí, ajustalo, mandala, avisale. «4×8» se dice «cuatro por ocho». Los nombres de los botones se dicen tal cual: «Registrar set», «Saltar descanso», «Sets de hoy», «Finalizar entrenamiento», «Descargar PDF», «Imprimir rutina».</p></section>
-<section class="band" id="srt"><h2>Subtítulos SRT</h2><p>Los mismos textos y tiempos que los grabados en el video (22 subtítulos). Sirven para YouTube, Drive o un reproductor que los muestre aparte.</p>
-<pre id="srttxt">1
-00:00:00,000 --&gt; 00:00:01,887
-Bienvenido a IronTrack.
-
-2
-00:00:01,887 --&gt; 00:00:06,563
-En 2 minutos te enseño cómo registrar tus entrenamientos.
-
-3
-00:00:06,563 --&gt; 00:00:12,064
-Entrá con tu email y la contraseña que te dio tu entrenador.
-
-4
-00:00:12,064 --&gt; 00:00:18,865
-Arriba: la semana activa, los días completados y el día de hoy.
-
-5
-00:00:18,865 --&gt; 00:00:25,081
-Tocá el día. 4×8 = 4 series de 8 repeticiones.
-
-6
-00:00:25,081 --&gt; 00:00:28,865
-Al lado, el peso y la pausa.
-
-7
-00:00:28,865 --&gt; 00:00:35,554
-Leé las notas: la general arriba y la de cada ejercicio, debajo.
-
-8
-00:00:35,554 --&gt; 00:00:40,204
-Con este botón ves el video del ejercicio.
-
-9
-00:00:40,204 --&gt; 00:00:49,290
-Arriba: lo indicado. Abajo: tu último peso. ¿Hoy usaste otro?
-
-10
-00:00:49,290 --&gt; 00:00:54,503
-Ajustalo con + o −, 1 kg por toque.
-
-11
-00:00:54,503 --&gt; 00:01:01,600
-Marcá las repeticiones hechas: si eran 8 y llegaste a 7, elegí 7.
-
-12
-00:01:01,600 --&gt; 00:01:08,601
-Tocá «Registrar set» y esperá el aviso «Serie guardada».
-
-13
-00:01:08,601 --&gt; 00:01:14,901
-Descansá lo que indicó tu entrenador: el descanso también es entrenamiento.
-
-14
-00:01:14,901 --&gt; 00:01:19,184
-«Saltar descanso», solo si tu entrenador lo indica.
-
-15
-00:01:19,184 --&gt; 00:01:23,636
-Tu serie queda en «Sets de hoy» y pasás a la serie 2.
-
-16
-00:01:23,636 --&gt; 00:01:25,876
-Repetí en cada serie.
-
-17
-00:01:25,876 --&gt; 00:01:31,636
-Al final, «Finalizar entrenamiento» y mirá tu resumen.
-
-18
-00:01:31,636 --&gt; 00:01:34,320
-El día queda completo.
-
-19
-00:01:34,320 --&gt; 00:01:40,419
-En cada ejercicio ves tu última marca y tu récord.
-
-20
-00:01:40,419 --&gt; 00:01:50,581
-Con «Descargar PDF» bajás tu rutina al teléfono para tenerla siempre a mano.
-
-21
-00:01:50,581 --&gt; 00:01:53,778
-Una serie registrada no se edita.
-
-22
-00:01:53,778 --&gt; 00:01:59,106
-Si te equivocaste, avisale a tu entrenador por el chat.
-</pre></section>
-<section class="band" id="calidad"><h2>Informe de calidad audiovisual</h2>
-<table class="stack"><thead><tr><th>Control</th><th>Resultado</th><th>Estado</th></tr></thead><tbody>
-<tr><td>Duración</td><td>2:01.7 (121,7 s), en torno a los dos minutos aprobados.</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Formato de video</td><td>1080×1920 vertical, H.264 High 4.0, yuv420p, 30 fps constantes, moov al inicio (faststart): compatible con iPhone y WhatsApp.</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Voz</td><td>Ald (es_MX, Piper, sin conexión ni servicios pagos), con los mismos ajustes de las muestras aprobadas. Licencia: datos Unlicense (dominio público) y modelo base CC0; uso comercial permitido. Toma de la escena 12 elegida con Whisper (transcripción exacta).</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Volumen y sincronía</td><td>Mezcla normalizada a −16,2 LUFS integrados (objetivo −16), pico verdadero ≤ −1,5 dB. Cada frase empieza 0,3 s después del inicio de su escena y termina dentro de ella (margen mínimo 0,3 s); los subtítulos acompañan a cada escena.</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Tamaño</td><td>18,9 MB (≈1,2 Mb/s). WhatsApp puede recomprimirlo al enviarlo como video; para conservar la calidad, enviarlo como documento.</td><td class="st obs">Observación</td></tr>
-<tr><td>Subtítulos</td><td>22 páginas de hasta 2 líneas, 50 px, sobre su propia franja debajo de la app (nunca tapan la interfaz). El SRT tiene los mismos textos y tiempos que los grabados.</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Emojis en textos propios</td><td>Ninguno en subtítulos, placas, rótulos, SRT ni guion. Se quitó también el ✓ (no era emoji) de «Serie guardada».</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Emojis de la propia app</td><td>La interfaz real muestra los suyos: trofeo en el distintivo PR, tilde verde en «Día completado esta semana», íconos en los encabezados del chat y el botón flotante del chat. No se tocaron: son de la app (cambiarlos sería un cambio funcional no autorizado).</td><td class="st obs">Observación</td></tr>
-<tr><td>Datos ficticios y aislamiento</td><td>Alumna «Martina Demo», backend simulado, sin Supabase ni login real. Captura: 0 pedidos externos, 0 errores de página o consola, 0 operaciones sin simular.</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Escena 9 · descanso definitivo</td><td>«Próximo: Sentadilla con barra · serie 2 de 4»; «Saltar descanso» señalado sin tocarlo; el temporizador llega a 0:00 y se cierra solo; «Sets de hoy 60kg × 7» y «SET 2 de 4».</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Aviso «¡Pausa lista!»</td><td>La app lo muestra sin emoji, pero aparece fuera del encuadre de la cámara en ese momento (el tramo se concentra en el temporizador y «Sets de hoy»).</td><td class="st obs">Observación</td></tr>
-<tr><td>Escena 12 · PDF</td><td>Captura real de la app: toque en «Descargar PDF» y el aviso «PDF listo para guardar o compartir». Sin placa ni grabaciones adicionales.</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Escena 10 · cámara rápida</td><td>Las series restantes duran 16,1 s reales; se comprimen a 1,6 s en la composición (rotulado «» Acelerado») para mantener la escena en 8 s. Muestra «Próximo: Peso muerto rumano · serie 1 de 3».</td><td class="st obs">Observación</td></tr>
-<tr><td>Identidad visual</td><td>Isotipo y marca, banda con el número de paso, anillos azules y círculo blanco de toque, apertura y cierre aprobados: sin cambios.</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Versión de la app</td><td>main 1a8e26e (#199 + #200 fusionados). CI de main: test-and-build, qa-demo Chromium y WebKit en verde; Vercel: despliegue completado.</td><td class="st ok">Aprobado</td></tr>
-<tr><td>Requiere dispositivo</td><td>Reproducción y envío por WhatsApp desde un iPhone real: los valida el dueño.</td><td class="st obs">Observación</td></tr>
+<section class="band" id="voces"><h2>Voz y créditos</h2>
+<p>Voz B: Chatterbox Multilingual v3 (Resemble AI, licencia MIT), con el timbre de una hablante argentina del corpus SLR61 de Google (CC BY-SA 4.0). Ritmo de 156 a 169 palabras por minuto según la escena. Cada frase se eligió entre 3 y 8 tomas con transcripción automática.</p>
+<div class="aviso"><b>Atribución obligatoria.</b> La placa de cierre ya incluye el crédito. Si publicás el video, agregá también en la descripción:<br><i>«Voz sintética: Chatterbox (Resemble AI, MIT). Timbre de referencia: Google, “Crowdsourced high-quality Argentinian Spanish speech data set” (SLR61), CC BY-SA 4.0.»</i><br>Es posible (no seguro) que esa licencia pida compartir el video con la misma licencia. El audio lleva además una marca de agua inaudible que lo identifica como voz sintética.<br><b>Límite de la verificación:</b> la transcripción no distingue con seguridad «tocá» de «toca». Revisá de oído el voseo en «Entrá» (paso 1) y en «tocá Finalizar entrenamiento» (paso 10).</div>
+</section>
+<section class="band" id="escena5"><h2>Escena 5: video real de YouTube</h2>
+<div class="aviso"><p>La «Sentadilla con barra» de la app apunta a <code>youtube.com/watch?v=bEv6CCg2BC8</code>. <b>No lo incorporé, y tampoco lo reemplacé por otro recurso</b>, por dos razones:</p>
+<ul>
+<li><b>Técnica:</b> este entorno bloquea YouTube y sus servidores de video, así que no pude abrirlo ni comprobar que muestre ese ejercicio.</li>
+<li><b>Derechos:</b> no pude ver su licencia. Grabarlo dentro de un video que se comparte requiere que el canal sea tuyo, permiso del autor o licencia Creative Commons BY.</li>
+</ul>
+<p>Mientras tanto, la escena muestra el botón ▶ real resaltado, sin la figura animada. Si confirmás los derechos y habilitás esos sitios en la configuración del entorno, grabo el toque en ▶, la apertura del reproductor y el ejercicio.</p></div>
+</section>
+<section class="band" id="errores"><h2>Errores encontrados y corregidos</h2>
+<p class="mut">Revisión cuadro a cuadro (2 por segundo) de la versión anterior y de la corregida. Los recuadros se dibujan sobre el elemento real de la app y lo siguen en cada cuadro. Si el elemento desaparece, el recuadro se oculta. Los toques caen en el centro del elemento tocado.</p>
+<table class="stack"><thead><tr><th>Momento</th><th>Error</th><th>Corrección</th></tr></thead><tbody>
+<tr><td class="tm">0:07–0:10</td><td>Pantalla de acceso chica y poco legible</td><td>La tarjeta de acceso entra en primer plano desde el inicio (campos, botón y aviso legibles)</td></tr>
+<tr><td class="tm">0:11–0:12</td><td>«Ver rutina completa» chico y sin resaltar</td><td>La cámara va a la hoja «Hoy toca» y se resalta «Ver rutina completa» antes del toque</td></tr>
+<tr><td class="tm">0:24, 0:43–0:45</td><td>El recuadro de «4×8 60kg 1m30s» ocupaba toda la fila (espacio vacío)</td><td>El recuadro se ajusta al contenido visible del elemento (texto y controles), calculado en el DOM</td></tr>
+<tr><td class="tm">0:21</td><td>El recuadro de la fila del ejercicio abarcaba también la nota</td><td>Recuadro solo sobre «Sentadilla con barra» y «4×8 60kg 1m30s»</td></tr>
+<tr><td class="tm">0:36–0:37</td><td>Botón ▶ y nombre cortados en el borde</td><td>Encuadre de la fila completa del ejercicio con margen</td></tr>
+<tr><td class="tm">0:41, 1:04</td><td>El punto de toque quedaba sobre la pantalla siguiente</td><td>El indicador se borra en el mismo cuadro en que el elemento tocado desaparece o se mueve</td></tr>
+<tr><td class="tm">1:07</td><td>Recuadro vacío cuando se iba el aviso «Serie guardada»</td><td>El recuadro sigue al aviso real y se oculta con él</td></tr>
+<tr><td class="tm">Al registrar</td><td>Recuadro un instante sobre el botón ya tapado por el descanso</td><td>El recuadro se quita antes del toque</td></tr>
+<tr><td class="tm">Inicio de cada escena</td><td>Alejamiento a pantalla entera y vuelta a acercar (parpadeo de zoom)</td><td>Cada escena arranca con la cámara donde terminó la anterior</td></tr>
+<tr><td class="tm">1:26</td><td>Resumen a mitad de la transición</td><td>La cámara espera a que el resumen termine de aparecer; se resalta el bloque de métricas</td></tr>
+<tr><td class="tm">1:33–1:35</td><td>Recuadro sobre el encabezado (vacío): la tarjeta buscada no existía después de finalizar</td><td>Se resaltan «Plan de la semana · 3 días · 2 completados» y el Día 2 con su tilde</td></tr>
+<tr><td class="tm">Escena 11</td><td>La voz decía «última marca y récord», que no se veía en pantalla</td><td>Texto nuevo: «El día queda completo, y el plan de la semana suma tu avance.»</td></tr>
+<tr><td class="tm">1:46–1:49</td><td>Recuadro sobre «Imprimir rutina»</td><td>Se eliminó: solo se resalta «Descargar PDF»</td></tr>
+<tr><td class="tm">0:53–0:54, 1:46–1:50</td><td>Tiempos muertos</td><td>Escenas 11 y 12 más cortas; cada escena termina al terminar su narración (+0,6 s)</td></tr>
+<tr><td class="tm">1:51–1:55</td><td>Chat chico e ilegible</td><td>Primer plano del panel apenas se abre, del campo mientras se escribe y del mensaje enviado</td></tr>
+<tr><td class="tm">Fin del aviso «Serie guardada»</td><td>El recuadro quedaba vacío mientras el aviso se desvanecía</td><td>El recuadro tiene en cuenta la opacidad heredada y se va con el aviso</td></tr>
+<tr><td class="tm">Escenas 9 y 10</td><td>Rótulo «» Acelerado» chico</td><td>Píldora grande centrada «Tiempo acelerado» con el símbolo de avance rápido dibujado (sin emoji)</td></tr>
 </tbody></table></section>
-<section class="band" id="hojas"><h2>Hojas de contactos</h2><p class="mut">Un cuadro por escena, como se ve en el video. Tiempos estimados con la voz de referencia.</p>
-<div class="hojas"><img src="hoja-contactos-1.jpg" alt="Hoja de contactos, escenas 0 a 6" loading="lazy"><img src="hoja-contactos-2.jpg" alt="Hoja de contactos, escenas 7 a 14" loading="lazy"></div></section>
 <script>{
 const msg=document.getElementById('msg');const say=(t)=>{msg.textContent=t};
 let dl=null;const ready=(async()=>{try{dl=window.claude?await window.claude.use('downloads'):null}catch(_){dl=null}})();
-async function guardar(url,filename,type){await ready;
+async function guardar(url){await ready;const type=url.endsWith('.srt')?'application/x-subrip':'video/mp4';
   try{const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();
-    if(dl){say('Preparando…');await dl.save({filename,data:new Blob([b],{type})});say('Listo: '+filename);}
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.append(a);a.click();a.remove();say('Si no se descargó, usá el enlace directo.');}
-  }catch(err){say('No se pudo guardar desde aquí. Usá el enlace directo o mantené apretado el video.');}}
-document.getElementById('dv').addEventListener('click',()=>guardar('IronTrack-tutorial-alumno.mp4','IronTrack-tutorial-alumno.mp4','video/mp4'));
-document.getElementById('ds').addEventListener('click',()=>guardar('IronTrack-tutorial-alumno.srt','IronTrack-tutorial-alumno.srt','application/x-subrip'));
-document.getElementById('cs').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('srttxt').textContent);say('Subtítulos copiados.')}catch(_){say('No se pudo copiar: seleccioná el texto de la sección Subtítulos.')}});
+    if(dl){say('Preparando…');await dl.save({filename:url,data:new Blob([b],{type})});say('Listo: '+url);}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=url;document.body.append(a);a.click();a.remove();}
+  }catch(err){say('No se pudo guardar desde aquí. Mantené apretado el video para guardarlo.');}}
+document.querySelectorAll('button[data-f]').forEach((b)=>b.addEventListener('click',()=>guardar(b.dataset.f)));
 }</script>
 </body></html>

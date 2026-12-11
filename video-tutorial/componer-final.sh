@@ -11,7 +11,7 @@ VT=$(cd "$(dirname "$0")" && pwd)
 VOZ=$(cd "${1:?Falta la carpeta de voz}" && pwd)
 OUT=${2:-$PWD/IronTrack-tutorial-alumno.mp4}
 CAP=${VT_CAPTURA:-$HOME/.cache/irontrack-video/captura-video}
-DUR=$VT/entregables/etapa3/duraciones-referencia.json
+DUR=${VT_DURACIONES:-$VT/entregables/final/duraciones-voz-b.json}
 if [ ! -f "$CAP/escenas.json" ]; then
   [ -d "${VT_DIST:-}" ] || { echo "Falta la captura ($CAP). Definí VT_DIST para rehacerla (captura automática, datos ficticios)."; exit 1; }
   node "$VT/capture.mjs" --dist "$VT_DIST" --out "$CAP" --modo video --duraciones "$DUR"

@@ -131,7 +131,10 @@ const OVERLAY = String.raw`(() => {
       layer().appendChild(r);
       const rectDe = (el) => {
         if (!el.isConnected) return null;
-        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return null;
+        const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return null;
+        // opacidad efectiva (incluye la de los contenedores): si el elemento se está desvaneciendo, el anillo se va con él
+        let op = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) op *= +getComputedStyle(n).opacity;
+        if (op < 0.6) return null;
         const b = o.fit === 'contenido' ? contenido(el) : el.getBoundingClientRect();
         if (b.bottom < 0 || b.top > innerHeight) return null; // fuera de pantalla
         return b.width > 0 && b.height > 0 ? b : null;

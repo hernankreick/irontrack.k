@@ -30,7 +30,7 @@ code{font-size:.9em}
   <div>
     <h1>Videotutorial del alumno · <span>revisión</span></h1>
     <p>Versión visual corregida, <b>sin narración</b> y con subtítulos. La narración completa se genera cuando apruebes una de las tres voces de abajo.</p>
-    <div class="kv"><div><b>1:54.5</b><span>duración provisoria</span></div><div><b>1080×1920</b><span>vertical, 30 fps, H.264</span></div><div><b>16</b><span>errores visuales corregidos</span></div><div><b>3</b><span>voces femeninas para elegir</span></div></div>
+    <div class="kv"><div><b>1:54.5</b><span>duración provisoria</span></div><div><b>1080×1920</b><span>vertical, 30 fps, H.264</span></div><div><b>17</b><span>errores visuales corregidos</span></div><div><b>3</b><span>voces femeninas para elegir</span></div></div>
     <div class="btns"><button data-f="IronTrack-tutorial-version-visual.mp4">Guardar la versión visual</button><button class="sec" data-f="IronTrack-tutorial-version-visual.srt">Guardar subtítulos (.srt)</button></div>
     <div id="msg" role="status"></div>
     <nav class="scroll"><a href="#voces">Voces</a><a href="#escena5">Escena 5</a><a href="#errores">Errores corregidos</a></nav>

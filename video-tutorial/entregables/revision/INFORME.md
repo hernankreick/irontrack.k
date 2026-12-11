@@ -21,6 +21,7 @@ Rama `claude/inspiring-edison-u6gq9h`, solo producción audiovisual. No se tocar
 | 1:46–1:49 | Recuadro sobre «Imprimir rutina» | Se eliminó: solo se resalta «Descargar PDF» |
 | 0:53–0:54, 1:46–1:50 | Tiempos muertos | Escenas 11 y 12 más cortas; cada escena termina al terminar su narración (+0,6 s) |
 | 1:51–1:55 | Chat chico e ilegible | Primer plano del panel apenas se abre, del campo mientras se escribe y del mensaje enviado |
+| Fin del aviso «Serie guardada» | El recuadro quedaba vacío mientras el aviso se desvanecía | El recuadro tiene en cuenta la opacidad heredada y se va con el aviso |
 | Escenas 9 y 10 | Rótulo «» Acelerado» chico | Píldora grande centrada «Tiempo acelerado» con el símbolo de avance rápido dibujado (sin emoji) |
 
 **Cómo se calculan ahora recuadros y toques.** Cada recuadro se dibuja dentro de la página y sigue al elemento real (`getBoundingClientRect` en cada cuadro). La cámara del video recorta esa misma captura, así que el recuadro queda alineado con cualquier zoom o desplazamiento. Si el elemento desaparece, el recuadro se oculta: nunca señala un hueco. Los toques son toques reales en el centro del elemento (Playwright), y el indicador se dibuja en el punto exacto del evento táctil.
@@ -39,4 +40,4 @@ Rama `claude/inspiring-edison-u6gq9h`, solo producción audiovisual. No se tocar
 
 ## 3. Voz
 
-Ver `voces.md`. La narración completa no se generó: queda a la espera de que apruebes una voz.
+Elegiste la voz B (ver `voces.md`). Con ella se generó la narración completa: 3 a 8 tomas por frase, elegidas con Whisper, y un ritmo de 156 a 169 palabras por minuto. Después se volvió a capturar el video con las duraciones reales y se compuso la versión final, que está en `entregables/final/`. La placa de cierre incluye la atribución que pide la licencia CC BY-SA 4.0 de la referencia.
