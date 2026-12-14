@@ -71,6 +71,7 @@ export function RoutineCard({
   setRutinasSBEntrenador,
   rutinasSBEntrenador = [],
   onRestartRoutine,
+  guardadoGlobal = 0,
 }) {
   const isUnder768 = useIsUnder768();
   const T = isUnder768 ? coachTypeMobile : coachType;
@@ -94,6 +95,7 @@ export function RoutineCard({
   const [assignOpen, setAssignOpen] = useState(false);
   const assignTriggerRef = useRef(null);
   const assignPopoverRef = useRef(null);
+  const saveBtnRef = useRef(null);
   const [assignPopCoords, setAssignPopCoords] = useState(null);
   const [selectedAlumnoIds, setSelectedAlumnoIds] = useState(function () {
     return r.alumno_id != null && r.alumno_id !== '' ? [String(r.alumno_id)] : [];
@@ -116,6 +118,18 @@ export function RoutineCard({
       savedContentSigRef.current = JSON.stringify([r.name, r.days, r.note || '']);
     },
     [r.id]
+  );
+
+  // «Guardar cambios» (barra) guardó el contenido de todas las rutinas: esta tarjeta ya no tiene contenido pendiente.
+  // (La barra no asigna: la selección de alumnos pendiente se conserva.)
+  const [, setSigTick] = useState(0);
+  useEffect(
+    function () {
+      if (!guardadoGlobal) return;
+      savedContentSigRef.current = JSON.stringify([r.name, r.days, r.note || '']);
+      setSigTick(function (n) { return n + 1; });
+    },
+    [guardadoGlobal]
   );
 
   var alumnoDirty =
@@ -195,15 +209,16 @@ export function RoutineCard({
     var vw = window.innerWidth;
     var belowSpace = vh - rect.bottom - gap - pad;
     var aboveSpace = rect.top - gap - pad;
-    var want = 300;
+    // Alto pensado para encabezado + lista + botón «Listo» (44 px): por debajo de ~180 px se abre hacia arriba si hay más lugar.
+    var want = 340;
     var maxH = Math.min(want, belowSpace);
     var top = rect.bottom + gap;
-    if (maxH < 100 && aboveSpace > belowSpace) {
+    if (maxH < 180 && aboveSpace > belowSpace) {
       maxH = Math.min(want, aboveSpace);
       top = rect.top - gap - maxH;
       if (top < pad) top = pad;
     }
-    maxH = Math.max(120, maxH);
+    maxH = Math.max(180, maxH);
     var padRow = 28;
     var cb = 26;
     var charPx = 7.1;
@@ -316,6 +331,17 @@ export function RoutineCard({
     );
   }
 
+  // «Listo» del selector: lo cierra y deja a la vista el botón de la tarjeta (Asignar / Guardar), que el selector tapaba en móvil.
+  function terminarSeleccionAlumnos() {
+    setAssignOpen(false);
+    requestAnimationFrame(function () {
+      var b = saveBtnRef.current;
+      if (!b) return;
+      if (typeof b.scrollIntoView === 'function') b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      try { b.focus({ preventScroll: true }); } catch (e) { /* foco opcional */ }
+    });
+  }
+
   function toggleAlumnoSelection(aid) {
     var key = String(aid);
     setSelectedAlumnoIds(function (prev) {
@@ -332,7 +358,7 @@ export function RoutineCard({
     });
   }
 
-  // Guardar: sin alumno => rutina SIN ASIGNAR (persistida, ningún alumno la ve). Con alumno y rutina nueva => crear y asignar (como siempre).
+  // Guardar: sin alumno => rutina SIN ASIGNAR a ningún alumno (persistida). Con alumno y rutina nueva => crear y asignar (como siempre).
   // Rutina sin asignar YA guardada + alumno elegido => «Asignar»: se crea la rutina del alumno (fila nueva, igual que asignar en el momento)
   // y la sin asignar queda como estaba. La rutina actual del alumno no se toca hasta ese momento.
   const handleSave = async () => {
@@ -795,7 +821,7 @@ export function RoutineCard({
               className="it-routine-btn hov"
               onClick={() => setAssignOpen((o) => !o)}
               aria-expanded={assignOpen}
-              aria-haspopup="listbox"
+              aria-haspopup="dialog"
               style={{
                 width: '100%',
                 height: 48,
@@ -853,7 +879,9 @@ export function RoutineCard({
           </div>
 
           <button
+            ref={saveBtnRef}
             type="button"
+            data-it-routine-save
             className="it-routine-btn hov"
             onClick={handleSave}
             disabled={saveDisabled}
@@ -909,9 +937,20 @@ export function RoutineCard({
           <div data-it-sin-asignar-ayuda style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginTop: 8, lineHeight: 1.4 }}>
             {M(
               lang,
-              'Sin asignar: ningún alumno la ve. Elegí un alumno y tocá Asignar cuando quieras.',
-              'Unassigned: no athlete can see it. Pick an athlete and tap Assign when ready.',
-              'Sem atribuição: nenhum aluno a vê. Escolha um aluno e toque em Atribuir quando quiser.'
+              'Sin asignar a ningún alumno.',
+              'Not assigned to any athlete.',
+              'Sem atribuição a nenhum aluno.'
+            )}
+          </div>
+        )}
+
+        {asignaDesdeGuardada && !saving && !saveError && (
+          <div data-it-asignar-copia-ayuda style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginTop: 8, lineHeight: 1.4 }}>
+            {M(
+              lang,
+              'Asignar crea una copia para el alumno, que empieza en Semana 1. Esta rutina sigue en Sin asignar.',
+              'Assign creates a copy for the athlete, starting at Week 1. This routine stays in Unassigned.',
+              'Atribuir cria uma cópia para o aluno, que começa na Semana 1. Esta rotina continua em Sem atribuição.'
             )}
           </div>
         )}
@@ -1110,8 +1149,9 @@ export function RoutineCard({
         createPortal(
           <div
             ref={assignPopoverRef}
-            role="listbox"
-            aria-multiselectable="true"
+            role="dialog"
+            aria-label={M(lang, 'Asignar a alumnos', 'Assign to athletes', 'Atribuir a alunos')}
+            data-it-assign-pop
             className="it-routine-assign-pop it-routine-assign-pop--portal"
             style={{
               position: 'fixed',
@@ -1119,7 +1159,9 @@ export function RoutineCard({
               left: assignPopCoords.left,
               width: assignPopCoords.width,
               maxHeight: assignPopCoords.maxHeight,
-              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
               zIndex: 80,
               background: 'var(--surface-2)',
               border: '1px solid var(--card-border)',
@@ -1139,7 +1181,13 @@ export function RoutineCard({
               }}
             >
               {M(lang, 'Asignar a', 'Assign to', 'Atribuir a')}
+              {alumnos.length > 1 && (
+                <span style={{ display: 'block', marginTop: 2, fontSize: 12, fontWeight: 500, letterSpacing: 0, textTransform: 'none' }}>
+                  {M(lang, 'Podés marcar varios.', 'You can pick several.', 'Você pode marcar vários.')}
+                </span>
+              )}
             </div>
+            <div role="listbox" aria-multiselectable="true" aria-label={M(lang, 'Alumnos', 'Athletes', 'Alunos')} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
             {alumnos.length === 0 ? (
               <div style={{ padding: '10px 12px', fontSize: 13, color: textMuted }}>
                 {M(lang, 'No hay alumnos cargados', 'No athletes yet', 'Ainda sem alunos')}
@@ -1186,6 +1234,33 @@ export function RoutineCard({
                 );
               })
             )}
+            </div>
+            <div style={{ padding: '8px 12px 4px', borderTop: '1px solid var(--card-border)', flexShrink: 0 }}>
+              <button
+                type="button"
+                data-it-assign-listo
+                className="it-routine-btn hov"
+                onClick={terminarSeleccionAlumnos}
+                style={{
+                  width: '100%',
+                  minHeight: 44,
+                  border: 'none',
+                  borderRadius: 'var(--radius-control)',
+                  background: selectedAlumnoIds.length ? 'var(--accent)' : 'var(--neutral-bg)',
+                  color: selectedAlumnoIds.length ? 'var(--on-accent)' : 'var(--text)',
+                  fontSize: 15,
+                  fontWeight: 700,
+                  fontFamily: 'inherit',
+                  cursor: 'pointer',
+                }}
+              >
+                {selectedAlumnoIds.length === 0
+                  ? M(lang, 'Cerrar', 'Close', 'Fechar')
+                  : selectedAlumnoIds.length === 1
+                    ? M(lang, 'Listo · 1 alumno', 'Done · 1 athlete', 'Pronto · 1 aluno')
+                    : M(lang, 'Listo · ', 'Done · ', 'Pronto · ') + selectedAlumnoIds.length + M(lang, ' alumnos', ' athletes', ' alunos')}
+              </button>
+            </div>
           </div>,
           document.body
         )}

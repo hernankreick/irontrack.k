@@ -10,6 +10,8 @@
 // fondo); fallo de red / respuesta nula / vacía NO muestran éxito y no persisten; éxito persiste; doble toque en Guardar = 1 sola creación.
 // Además (demo/pdf-rutina.html, botones reales): «Descargar PDF» entrega un .pdf válido (descarga directa, o la hoja «Compartir» con un File
 // application/pdf si el navegador la ofrece), sin pestañas ni .html; «Imprimir rutina» abre una pestaña, sin descarga del .html ni aviso de bloqueo.
+// Además (demo/rutinas-sin-asignar.html, Rutinas real, servidor ficticio persistente): crear sin alumno, guardar, RECARGAR, reabrir, editar,
+// «Listo» en el selector y «Asignar» visible; la alumna conserva su rutina y su semana hasta asignar y después recibe la nueva en Semana 1.
 // Además (demo/descanso-proximo.html, WorkoutScreen real): el «Próximo:» del descanso indica la serie que sigue durante un día completo, y el
 // descanso se cierra solo a 0:00 con «¡Pausa lista!» (también al volver de segundo plano y tras la última serie), como en la app.
 import fs from "node:fs";
@@ -55,8 +57,8 @@ function serve(dist) {
   });
 }
 /** Chunks JS alcanzables desde el HTML de la demo (import estático/dinámico). */
-function chunksDeLaDemo(dist) {
-  const html = fs.readFileSync(path.join(dist, DEMO), "utf8");
+function chunksDeLaDemo(dist, demo = DEMO) {
+  const html = fs.readFileSync(path.join(dist, demo), "utf8");
   const queue = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
   const seen = new Set();
   while (queue.length) {
@@ -83,6 +85,7 @@ async function main() {
     const prodHasDemo = fs.existsSync(path.join(prod, DEMO)) || fs.readdirSync(path.join(prod, "assets")).some((f) => f.endsWith(".js") && /qaPr194|Demo QA · PR #194/.test(fs.readFileSync(path.join(prod, "assets", f), "utf8")));
     ok(!prodHasDemo, "Production contiene la demo QA (HTML o codigo)");
     ok(!fs.existsSync(path.join(prod, "demo/descanso-proximo.html")), "Production contiene la demo del descanso (demo/descanso-proximo.html)");
+    ok(!fs.existsSync(path.join(prod, "demo/rutinas-sin-asignar.html")) && !fs.readdirSync(path.join(prod, "assets")).some((f) => f.endsWith(".js") && /irontrack-demo-rutinas-sin-asignar|Demo QA · Rutinas sin asignar/.test(fs.readFileSync(path.join(prod, "assets", f), "utf8"))), "Production contiene la demo de rutinas sin asignar");
     console.log("Production sin demo:", !prodHasDemo);
   }
   if (!fs.existsSync(path.join(dist, DEMO))) throw new Error("El build no contiene " + DEMO + " (debe ser Preview)");
@@ -90,6 +93,8 @@ async function main() {
   const chunks = chunksDeLaDemo(dist);
   const sospechosos = chunks.filter((rel) => /supabase\.co|createClient|\/rest\/v1|sin-backend\.invalid|mock-anon-key/i.test(fs.readFileSync(path.join(dist, rel), "utf8")));
   ok(sospechosos.length === 0, "El bundle de la demo contiene Supabase/host de backend: " + sospechosos.join(", "));
+  const sospechososSA = chunksDeLaDemo(dist, "demo/rutinas-sin-asignar.html").filter((rel) => /supabase\.co|createClient|\/rest\/v1|sin-backend\.invalid|mock-anon-key/i.test(fs.readFileSync(path.join(dist, rel), "utf8")));
+  ok(sospechososSA.length === 0, "El bundle de la demo de rutinas sin asignar contiene Supabase/host de backend: " + sospechososSA.join(", "));
   console.log("Chunks de la demo:", chunks.length, "· con Supabase:", sospechosos.length);
 
   const pw = resolvePlaywright();
@@ -473,11 +478,11 @@ async function main() {
           flow.saEditaYGuarda = /Cambios guardados/.test(await toast()) && !!draft && /sq 4x8@77\.5 p90/.test(draft.txt) && /row 3x10@35 p60/.test(draft.txt) && f.length === 2 && (await vigente()) === vigente0;
           if (!flow.saEditaYGuarda) console.log("detalle SA editar:", await toast(), JSON.stringify(f));
           // Asignar a Alumno Demo Uno con el botón «Asignar» de la tarjeta.
-          await enSA("const b = root.querySelector('.it-routine-card-wrap button[aria-haspopup=\"listbox\"]'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(300);
+          await enSA("const b = root.querySelector('.it-routine-card-wrap button[aria-haspopup=\"dialog\"]'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(300);
           await page.evaluate(() => { const l = [...document.querySelectorAll("label.it-routine-assign-row")].find((e) => /Alumno Demo Uno/i.test(e.innerText)); l.querySelector("input").click(); });
           await wait(200);
-          // Como una persona: cierra el desplegable (tapa el botón) y después toca «Asignar». La barra global no se enciende (no asigna).
-          await enSA("const b = root.querySelector('.it-routine-card-wrap button[aria-haspopup=\"listbox\"][aria-expanded=\"true\"]'); if (b) b.click();"); await wait(250);
+          // Como una persona: toca «Listo» en el selector y después «Asignar». La barra global no se enciende (no asigna).
+          await page.evaluate(() => { const b = document.querySelector("[data-it-assign-listo]"); if (b) b.click(); }); await wait(400);
           const b2 = await botonesTarjeta();
           const etiquetaAsignar = b2.includes("Asignar");
           flow.saBarraNoSeEnciendePorElegirAlumno = !(await page.evaluate(() => !!document.querySelector("#sin-asignar .it-routines-unsaved.is-visible")));
@@ -491,10 +496,10 @@ async function main() {
           await shot("11_sin_asignar_asignada");
           // Crear y asignar en el momento (flujo de siempre): rutina nueva + alumno elegido antes de guardar -> «Guardar» crea la fila del alumno.
           await page.locator("[data-qa-sa-nueva]").click(); await wait(300);
-          await enSA("const cs = root.querySelectorAll('.it-routine-card-wrap'); const c = [...cs].find((x) => /Próxima rutina 2/.test(x.innerText)); const b = c.querySelector('button[aria-haspopup=\"listbox\"]'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(300);
+          await enSA("const cs = root.querySelectorAll('.it-routine-card-wrap'); const c = [...cs].find((x) => /Próxima rutina 2/.test(x.innerText)); const b = c.querySelector('button[aria-haspopup=\"dialog\"]'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(300);
           await page.evaluate(() => { const l = [...document.querySelectorAll("label.it-routine-assign-row")].find((e) => /Alumna Demo Dos/i.test(e.innerText)); l.querySelector("input").click(); });
           await wait(200);
-          await enSA("const b = root.querySelector('.it-routine-card-wrap button[aria-haspopup=\"listbox\"][aria-expanded=\"true\"]'); if (b) b.click();"); await wait(250);
+          await page.evaluate(() => { const b = document.querySelector("[data-it-assign-listo]"); if (b) b.click(); }); await wait(400);
           const c2 = await enSA("const c = [...root.querySelectorAll('.it-routine-card-wrap')].find((x) => /Próxima rutina 2/.test(x.innerText)); const b = [...c.querySelectorAll('button.it-routine-btn')].find((e) => /^Guardar$/.test((e.innerText || '').trim())); if (!b) return null; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 };");
           if (c2) { await wait(150); await page.touchscreen.tap(c2.x, c2.y); }
           await wait(800);
@@ -800,6 +805,120 @@ async function main() {
     ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
     resultados.push({ id, flow, externos: [...new Set(externos)], errores });
     await ctx.close();
+  }
+
+  // ── Rutinas sin asignar con recarga real (demo/rutinas-sin-asignar.html: Rutinas REAL, servidor ficticio que persiste en una clave propia) ──
+  // Crear con una plantilla, «Guardar sin asignar», RECARGAR la página, reabrir, editar, «Guardar cambios», elegir a Lucía, «Listo», «Asignar».
+  // La alumna conserva su rutina y su Semana 3 hasta «Asignar» y después recibe la nueva en Semana 1.
+  for (const colorScheme of ["dark", "light"]) {
+    for (const width of o.widths) {
+      const id = o.browser + ":" + colorScheme + "@" + width + ":sin-asignar";
+      const completo = width === 390;
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: esChromium, hasTouch: true, deviceScaleFactor: 2, colorScheme });
+      const externos = [];
+      await ctx.route("**/*", (route) => {
+        const u = new URL(route.request().url());
+        if (u.hostname === "127.0.0.1" && String(u.port) === String(port)) return route.continue();
+        externos.push(route.request().method() + " " + u.hostname);
+        return route.abort();
+      });
+      // Canario de la app real en el mismo origen: la demo no lo lee ni lo pisa.
+      await ctx.addInitScript(() => { try { if (!sessionStorage.getItem("__init")) { localStorage.setItem("it_canario", "real"); sessionStorage.setItem("__init", "1"); } } catch (e) {} });
+      const page = await ctx.newPage();
+      const errores = [];
+      page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
+      const wait = (ms) => page.waitForTimeout(ms);
+      const shot = (n) => page.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + "_" + n + ".png"), fullPage: false });
+      const URLD = "http://127.0.0.1:" + port + "/demo/rutinas-sin-asignar.html";
+      const toast = () => page.evaluate(() => [...document.querySelectorAll('[role="status"][aria-atomic="true"]')].map((e) => e.innerText).join(" ").trim());
+      const alumna = () => page.evaluate(() => (document.querySelector("[data-qa-sa2-rutina]") || {}).textContent + " / " + (document.querySelector("[data-qa-sa2-semana]") || {}).textContent);
+      const filas = () => page.evaluate(() => [...document.querySelectorAll("[data-qa-sa2-fila]")].map((li) => ({ alumno: li.getAttribute("data-alumno"), txt: li.textContent })));
+      // Toque: real en Chromium (pantalla táctil); en WebKit, clic (sin gestos táctiles automatizables).
+      const tocar = async (pos) => { if (esChromium) await page.touchscreen.tap(pos.x, pos.y); else await page.mouse.click(pos.x, pos.y); };
+      const tocarBoton = async (sel, re) => {
+        const pos = await page.evaluate(([s, src]) => { const r = src ? new RegExp(src) : null; const b = [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0 && !e.disabled && (!r || r.test((e.innerText || e.textContent || "").trim()))); if (!b) return null; b.scrollIntoView({ block: "center" }); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, [sel, re ? re.source : null]);
+        if (!pos) return false;
+        await wait(200);
+        const pos2 = await page.evaluate(([s, src]) => { const r = src ? new RegExp(src) : null; const b = [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0 && !e.disabled && (!r || r.test((e.innerText || e.textContent || "").trim()))); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, [sel, re ? re.source : null]);
+        await tocar(pos2); return true;
+      };
+      const flow = {};
+      await page.goto(URLD, { waitUntil: "load" }); await wait(700);
+      flow.inicioLuciaSemana3 = (await alumna()) === "Bloque actual de Lucía / Semana 3";
+      if (completo) {
+        await tocarBoton("button", /^Nueva rutina$/); await wait(400);
+        await tocarBoton('[role="dialog"] button', /PPL/); await wait(200);
+        await page.locator('[role="dialog"] input').first().fill("Próximo bloque de Lucía");
+        await tocarBoton('[role="dialog"] button', /^CREAR$/); await wait(500);
+        const botones = await page.evaluate(() => [...document.querySelectorAll(".it-routine-card-wrap button.it-routine-btn")].map((b) => (b.innerText || "").trim()));
+        const ayuda = await page.evaluate(() => (document.querySelector("[data-it-sin-asignar-ayuda]") || {}).textContent || "");
+        flow.opcionesClaras = botones.includes("Elegir alumnos…") && botones.includes("Guardar sin asignar") && ayuda.trim() === "Sin asignar a ningún alumno.";
+        if (!flow.opcionesClaras) console.log("detalle sin-asignar botones:", JSON.stringify(botones), ayuda);
+        await shot("01_creada");
+        await tocarBoton("[data-it-routine-save]", /^Guardar sin asignar$/); await wait(700);
+        let f = await filas();
+        flow.guardaSinAsignar = /Guardada sin asignar/.test(await toast()) && f.some((x) => x.alumno === "" && /Próximo bloque de Lucía/.test(x.txt)) && (await alumna()) === "Bloque actual de Lucía / Semana 3";
+        // Recarga REAL de la página (como recargar Safari).
+        await page.reload({ waitUntil: "load" }); await wait(800);
+        const tarjetas = await page.evaluate(() => [...document.querySelectorAll(".it-routine-card-wrap")].map((c) => c.innerText.split("\n").slice(0, 3).join(" | ")));
+        flow.vuelveTrasRecargar = tarjetas.length === 1 && /Próximo bloque de Lucía/.test(tarjetas[0]) && /Sin asignar/.test(tarjetas[0]) && (await alumna()) === "Bloque actual de Lucía / Semana 3";
+        if (!flow.vuelveTrasRecargar) console.log("detalle sin-asignar recarga:", JSON.stringify(tarjetas), await alumna());
+        await shot("02_tras_recargar");
+        // Reabrir y editar el kg del primer ejercicio -> «Guardar cambios» (barra).
+        await tocarBoton(".it-routine-header-btn"); await wait(400);
+        await page.evaluate(() => { const b = [...document.querySelectorAll('button[aria-label="Más acciones del ejercicio"]')].find((e) => e.getBoundingClientRect().width > 0); b.scrollIntoView({ block: "center" }); b.click(); }); await wait(250);
+        await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((e) => e.getBoundingClientRect().width > 0 && /^Editar$/.test((e.innerText || "").trim())); b.click(); }); await wait(300);
+        await page.locator('[role="dialog"] input[placeholder="—"]').first().fill("57.5");
+        await page.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button')].find((e) => /^GUARDAR$/.test((e.innerText || "").trim())); b.click(); }); await wait(300);
+        await tocarBoton("button", /^Guardar cambios$/); await wait(800);
+        f = await filas();
+        const draft = f.find((x) => x.alumno === "");
+        const labelTrasBarra = await page.evaluate(() => ((document.querySelector("[data-it-routine-save]") || {}).innerText || "").trim());
+        flow.editaYGuarda = /Cambios guardados/.test(await toast()) && !!draft && /bp 4x6-10@57\.5/.test(draft.txt) && (await alumna()) === "Bloque actual de Lucía / Semana 3";
+        flow.tarjetaGuardadaTrasBarra = labelTrasBarra === "Guardado";
+        if (!flow.editaYGuarda || !flow.tarjetaGuardadaTrasBarra) console.log("detalle sin-asignar editar:", await toast(), JSON.stringify(draft), labelTrasBarra);
+        // Elegir a Lucía -> «Listo» -> «Asignar» visible.
+        await tocarBoton('button[aria-haspopup="dialog"]'); await wait(350);
+        await page.evaluate(() => { const l = [...document.querySelectorAll("label.it-routine-assign-row")].find((e) => /Lucía Ficticia/i.test(e.innerText)); l.querySelector("input").click(); }); await wait(250);
+        const listo = await page.evaluate(() => { const b = document.querySelector("[data-it-assign-listo]"); if (!b) return null; const q = b.getBoundingClientRect(); return { txt: b.innerText.trim(), h: q.height, visible: q.top >= 0 && q.bottom <= innerHeight }; });
+        flow.listoVisible = !!listo && listo.txt === "Listo · 1 alumno" && listo.h >= 44 && listo.visible;
+        await shot("03_selector_con_listo");
+        await tocarBoton("[data-it-assign-listo]"); await wait(700);
+        const asignarVisible = await page.evaluate(() => { const b = document.querySelector("[data-it-routine-save]"); const q = b.getBoundingClientRect(); const encima = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { txt: b.innerText.trim(), dentro: q.top >= 0 && q.bottom <= innerHeight, alcanzable: b === encima || b.contains(encima), popover: !!document.querySelector("[data-it-assign-pop]") }; });
+        const avisoCopia = await page.evaluate(() => (document.querySelector("[data-it-asignar-copia-ayuda]") || {}).textContent || "");
+        flow.asignarVisibleTrasListo = asignarVisible.txt === "Asignar" && asignarVisible.dentro && asignarVisible.alcanzable && !asignarVisible.popover;
+        flow.avisoCopiaClaro = /copia/.test(avisoCopia) && /Semana 1/.test(avisoCopia) && /Sin asignar/.test(avisoCopia);
+        flow.luciaIgualAntesDeAsignar = (await alumna()) === "Bloque actual de Lucía / Semana 3";
+        if (!flow.listoVisible || !flow.asignarVisibleTrasListo || !flow.avisoCopiaClaro) console.log("detalle sin-asignar listo/asignar:", JSON.stringify(listo), JSON.stringify(asignarVisible), avisoCopia);
+        await shot("04_asignar_visible");
+        await tocarBoton("[data-it-routine-save]", /^Asignar$/); await wait(800);
+        f = await filas();
+        flow.asigna = /Rutina asignada/.test(await toast()) && (await alumna()) === "Próximo bloque de Lucía / Semana 1"
+          && f.some((x) => x.alumno === "demo-lucia" && /Próximo bloque de Lucía/.test(x.txt) && /semana 1/.test(x.txt) && /@57\.5/.test(x.txt))
+          && f.some((x) => x.alumno === "" && /Próximo bloque de Lucía/.test(x.txt));
+        if (!flow.asigna) console.log("detalle sin-asignar asignar:", await toast(), await alumna(), JSON.stringify(f));
+        await shot("05_asignada");
+        await page.reload({ waitUntil: "load" }); await wait(800);
+        flow.asignacionPersiste = (await alumna()) === "Próximo bloque de Lucía / Semana 1";
+        // Aislamiento: el canario de la app real sigue intacto y la demo no creó claves fuera de la suya.
+        const claves = await page.evaluate(() => new Promise((resolve) => {
+          const fr = document.createElement("iframe"); fr.style.display = "none"; fr.src = "/icons/favicon-32.png"; document.body.appendChild(fr);
+          fr.onload = () => { try { const w = fr.contentWindow; const ks = []; for (let i = 0; i < w.localStorage.length; i++) ks.push(w.localStorage.key(i)); resolve({ ks: ks.sort(), canario: w.localStorage.getItem("it_canario") }); } catch (e) { resolve({ error: String(e) }); } };
+        }));
+        flow.almacenamientoAislado = claves.canario === "real" && JSON.stringify(claves.ks) === JSON.stringify(["irontrack-demo-rutinas-sin-asignar:v1", "it_canario"]);
+        if (!flow.almacenamientoAislado) console.log("detalle sin-asignar almacenamiento:", JSON.stringify(claves));
+        await tocarBoton("[data-qa-sa2-reiniciar]"); await wait(400);
+        flow.reiniciar = (await alumna()) === "Bloque actual de Lucía / Semana 3";
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+      Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
+      ok(!overflow, id + ": overflow horizontal");
+      ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
+      const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
+      ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
+      resultados.push({ id, flow, externos: [...new Set(externos)], errores });
+      await ctx.close();
+    }
   }
 
   await browser.close(); server.close();

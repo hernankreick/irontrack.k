@@ -51,6 +51,8 @@ export function RutinaView(props) {
   const baselineRef = useRef(null);
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
+  // Sube cada vez que «Guardar cambios» guarda TODAS las rutinas: las tarjetas dejan de mostrarse con cambios pendientes.
+  const [guardadoGlobal, setGuardadoGlobal] = useState(0);
   /** Alinea la barra fija al ancho real de la columna (shell coach desktop). */
   const [saveBarBox, setSaveBarBox] = useState({ left: 0, width: null });
 
@@ -207,7 +209,7 @@ export function RutinaView(props) {
           datos: { days, alumno: r.alumno || '', note: r.note || '' },
           entrenador_id: 'entrenador_principal',
           es_plantilla: !!r.es_plantilla,
-          // Sin alumno: se guarda como rutina sin asignar (ningún alumno la ve hasta que se asigne).
+          // Sin alumno: se guarda como rutina sin asignar a ningún alumno (la app del alumno solo pide las suyas por alumno_id).
           sin_asignar: !r.alumno_id && !r.es_plantilla,
         };
         if (r.saved) {
@@ -235,6 +237,7 @@ export function RutinaView(props) {
     const failed = results.filter((x) => !x.ok);
     if (failed.length === 0) {
       setHasUnsaved(false);
+      setGuardadoGlobal((n) => n + 1);
       toast2(M(lang, 'Cambios guardados ✓', 'Changes saved ✓', 'Alterações salvas ✓'));
       return;
     }
@@ -460,6 +463,7 @@ export function RutinaView(props) {
               setRutinasSBEntrenador={setRutinasSBEntrenador}
               rutinasSBEntrenador={rutinasSBEntrenador}
               onRestartRoutine={onRestartRoutine}
+              guardadoGlobal={guardadoGlobal}
             />
           ))
         )}
