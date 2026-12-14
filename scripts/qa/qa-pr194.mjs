@@ -476,8 +476,11 @@ async function main() {
           await enSA("const b = root.querySelector('.it-routine-card-wrap button[aria-haspopup=\"listbox\"]'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(300);
           await page.evaluate(() => { const l = [...document.querySelectorAll("label.it-routine-assign-row")].find((e) => /Alumno Demo Uno/i.test(e.innerText)); l.querySelector("input").click(); });
           await wait(200);
+          // Como una persona: cierra el desplegable (tapa el botón) y después toca «Asignar». La barra global no se enciende (no asigna).
+          await enSA("const b = root.querySelector('.it-routine-card-wrap button[aria-haspopup=\"listbox\"][aria-expanded=\"true\"]'); if (b) b.click();"); await wait(250);
           const b2 = await botonesTarjeta();
           const etiquetaAsignar = b2.includes("Asignar");
+          flow.saBarraNoSeEnciendePorElegirAlumno = !(await page.evaluate(() => !!document.querySelector("#sin-asignar .it-routines-unsaved.is-visible")));
           await shot("10_sin_asignar_elegido");
           await tocarSA(/^Asignar$/); await wait(800);
           f = await filasSA();
@@ -491,6 +494,7 @@ async function main() {
           await enSA("const cs = root.querySelectorAll('.it-routine-card-wrap'); const c = [...cs].find((x) => /Próxima rutina 2/.test(x.innerText)); const b = c.querySelector('button[aria-haspopup=\"listbox\"]'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(300);
           await page.evaluate(() => { const l = [...document.querySelectorAll("label.it-routine-assign-row")].find((e) => /Alumna Demo Dos/i.test(e.innerText)); l.querySelector("input").click(); });
           await wait(200);
+          await enSA("const b = root.querySelector('.it-routine-card-wrap button[aria-haspopup=\"listbox\"][aria-expanded=\"true\"]'); if (b) b.click();"); await wait(250);
           const c2 = await enSA("const c = [...root.querySelectorAll('.it-routine-card-wrap')].find((x) => /Próxima rutina 2/.test(x.innerText)); const b = [...c.querySelectorAll('button.it-routine-btn')].find((e) => /^Guardar$/.test((e.innerText || '').trim())); if (!b) return null; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 };");
           if (c2) { await wait(150); await page.touchscreen.tap(c2.x, c2.y); }
           await wait(800);

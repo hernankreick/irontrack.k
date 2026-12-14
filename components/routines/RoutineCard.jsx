@@ -327,7 +327,7 @@ export function RoutineCard({
             return String(x) !== key;
           })
         : prev.concat([key]);
-      setHasUnsaved(true);
+      // Elegir alumno NO enciende la barra global «Guardar cambios»: esa barra no asigna. La asignación la hace el botón de la tarjeta.
       return next;
     });
   }
