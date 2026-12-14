@@ -17,8 +17,10 @@ import {
   crearStorageDemo, crearServidorDemo, crearLogSetDemo, fechaHoy,
 } from './registroSeriesDemoData.js';
 import {
-  MODOS, ALUMNOS_DEMO, EJERCICIOS_DEMO, HISTORIAL_DEMO, crearServidorRutinasDemo, rutinaLocalNueva, filaARutinaLocal,
+  MODOS, ALUMNOS_DEMO, EJERCICIOS_DEMO, HISTORIAL_DEMO, crearServidorRutinasDemo, rutinaLocalNueva, filaARutinaLocal, rutinaLocalSinAlumno,
 } from './qaPr194DemoData.js';
+import { loadRutinasSinAsignar } from '../../lib/coachDataLoaders.js';
+import { selectCurrentRoutine } from '../../lib/routineStore.js';
 
 const CSS = `
 .qa { color-scheme: dark; min-height:100vh; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size:16px; line-height:1.45; }
@@ -267,6 +269,75 @@ function SeccionRutinas({ darkMode, colores, toast2 }) {
   );
 }
 
+// ── Sección 4: rutinas sin asignar (RutinaView / RoutineCard REALES; recarga con el cargador real lib/coachDataLoaders.js) ──────────
+function SeccionSinAsignar({ darkMode, colores, toast2 }) {
+  const srv = useRef(null);
+  const [, setV] = useState(0);
+  if (!srv.current) srv.current = crearServidorRutinasDemo({ alCambiar: () => setV((v) => v + 1) });
+  const server = srv.current;
+  const [routines, setRoutines] = useState([]);
+  const [sinAsignar, setSinAsignar] = useState([]);
+  const [asignadas, setAsignadas] = useState([]);
+  const [vista, setVista] = useState(0);
+  const [n, setN] = useState(0);
+  const [filtro, setFiltro] = useState('sin_asignar');
+  const noop = () => {};
+  const agregar = () => { const k = n + 1; setN(k); setRoutines((p) => p.concat([rutinaLocalSinAlumno(k)])); };
+  // «Recargar»: la lista local se vacía (como un navegador nuevo) y vuelve SOLO desde el servidor, por el mismo cargador que App.jsx.
+  const recargar = async () => {
+    const sa = await loadRutinasSinAsignar({ sb: server.sb, entrenadorId: 'coach-demo' });
+    setRoutines([]);
+    setSinAsignar(sa || []);
+    setAsignadas(server.filas().filter((f) => f.alumno_id != null));
+    setVista((x) => x + 1);
+    toast2('Vista recargada desde el servidor ficticio');
+  };
+  const filas = server.filas();
+  const vigenteA1 = selectCurrentRoutine(filas, 'demo-a1');
+  return (
+    <section className="qa-card" aria-label="Rutinas sin asignar" id="sin-asignar">
+      <h2>4 · Rutinas sin asignar</h2>
+      <p className="qa-muted">Preparar la próxima rutina de un alumno antes del pago y asignarla después. Servidor ficticio en memoria.</p>
+      <ol>
+        <li>Tocá «Agregar rutina sin alumno» y en su tarjeta tocá «Guardar sin asignar».</li>
+        <li>Tocá «Recargar vista»: la rutina vuelve desde el servidor (filtro «Sin asignar»).</li>
+        <li>Editá un ejercicio y tocá «Guardar sin asignar» otra vez.</li>
+        <li>Elegí «Alumno Demo Uno» y tocá «Asignar». Hasta ese momento, «Vista del alumno» muestra su rutina actual.</li>
+      </ol>
+      <div className="qa-grid">
+        <button type="button" className="qa-btn" data-qa-sa-nueva onClick={agregar}>Agregar rutina sin alumno</button>
+        <button type="button" className="qa-btn" data-qa-sa-recargar onClick={recargar}>Recargar vista</button>
+      </div>
+      <div className="qa-rv">
+        <RutinaView
+          key={vista}
+          setTab={noop} border={colores.border} textMuted={colores.textMuted} bgCard={colores.bgCard} textMain={colores.textMain}
+          darkMode={darkMode} bgSub={colores.bgSub} es={true} lang="es" card={{}}
+          filtroRut={filtro} setFiltroRut={setFiltro}
+          setNewR={noop} routines={routines} setRoutines={setRoutines} allEx={EJERCICIOS_DEMO}
+          toast2={toast2} setAddExModal={noop} setAddExSearch={noop} setAddExPat={noop} setAddExMuscle={noop} setAddExSelectedIds={noop}
+          setDupDayModal={noop} alumnos={ALUMNOS_DEMO} sb={server.sb} setAssignRoutineId={noop}
+          rutinasSBEntrenador={asignadas} setRutinasSBEntrenador={noop} rutinasSinAsignar={sinAsignar}
+        />
+      </div>
+      <h3>Vista del alumno (Alumno Demo Uno)</h3>
+      <dl data-qa-sa-alumno>
+        <dt>Rutina vigente</dt><dd data-qa-sa-vigente>{vigenteA1 ? vigenteA1.nombre : '—'}</dd>
+        <dt>Semana</dt><dd data-qa-sa-semana>{vigenteA1 ? String(vigenteA1.datos.semana_activa) : '—'}</dd>
+      </dl>
+      <h3>Servidor ficticio</h3>
+      <ul className="log" aria-label="Rutinas en el servidor ficticio (sin asignar)">
+        {filas.map((f) => (
+          <li key={f.id} data-qa-sa-fila data-alumno={f.alumno_id == null ? '' : f.alumno_id}>
+            <b>{f.nombre}</b> · alumno {f.alumno_id == null ? 'ninguno' : f.alumno_id} · semana_activa {String(f.datos.semana_activa)} ·{' '}
+            <span className="qa-mono" data-qa-sa-resumen>{(f.datos.days || []).map((d) => (d.exercises || []).map((e) => e.id.replace('demo_', '') + ' ' + e.sets + 'x' + e.reps + '@' + (e.kg || '-') + ' p' + (e.pause == null ? '-' : e.pause)).join(', ')).join(' | ')}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function QaPr194Demo() {
   const [darkMode, setDarkMode] = useState(() => !(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
   const [toast, setToast] = useState('');
@@ -299,6 +370,7 @@ export default function QaPr194Demo() {
         <SeccionRegistro darkMode={darkMode} colores={colores} toast2={toast2} />
         <SeccionModales darkMode={darkMode} colores={colores} toast2={toast2} />
         <SeccionRutinas darkMode={darkMode} colores={colores} toast2={toast2} />
+        <SeccionSinAsignar darkMode={darkMode} colores={colores} toast2={toast2} />
       </main>
       <ToastBanner toast={toast} darkMode={darkMode} border={colores.border} textMain={colores.textMain} />
     </div>

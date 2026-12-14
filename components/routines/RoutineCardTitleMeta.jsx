@@ -27,7 +27,9 @@ export default function RoutineCardTitleMeta({
       ? M(lang, 'Cambios sin guardar', 'Unsaved changes', 'Alterações não salvas')
       : status === 'assigned'
         ? M(lang, 'Asignada', 'Assigned', 'Atribuída')
-        : M(lang, 'Sin alumno', 'No athlete', 'Sem aluno');
+        : r && r.es_plantilla
+          ? M(lang, 'Plantilla', 'Template', 'Modelo')
+          : M(lang, 'Sin asignar', 'Unassigned', 'Sem atribuição');
   const chip = CHIP_STYLES[status] || CHIP_STYLES.none;
 
   const metaRow = (

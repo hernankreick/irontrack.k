@@ -430,6 +430,75 @@ async function main() {
           flow["dobleToque_" + variante] = c1.cr - b0.cr === 1 && c1.crOk - b0.crOk === 1 && c1.filas - b0.filas === 1;
         }
         await shot("07_doble_toque");
+
+        // ── 4 · Rutinas sin asignar: crear sin alumno, guardar, recargar, reabrir, editar, guardar, asignar; el alumno conserva su rutina ──
+        {
+          const SA = "#sin-asignar";
+          const enSA = (fnSrc, arg) => page.evaluate(([src, a]) => { const root = document.querySelector("#sin-asignar"); return new Function("root", "a", src)(root, a); }, [fnSrc, arg]);
+          // Toque real (pantalla táctil) sobre un botón visible de la sección cuyo texto coincide.
+          const tocarSA = async (re) => {
+            const pos = await enSA("const r = new RegExp(a); const b = [...root.querySelectorAll('button')].find((e) => e.getBoundingClientRect().width > 0 && !e.disabled && r.test((e.innerText || '').trim())); if (!b) return null; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 };", re.source);
+            if (!pos) return false;
+            await wait(150); await page.touchscreen.tap(pos.x, pos.y); return true;
+          };
+          const botonesTarjeta = () => enSA("return [...root.querySelectorAll('.it-routine-card-wrap button.it-routine-btn')].map((b) => (b.innerText || '').trim());");
+          const filasSA = () => enSA("return [...root.querySelectorAll('[data-qa-sa-fila]')].map((li) => ({ alumno: li.getAttribute('data-alumno'), txt: li.textContent }));");
+          const vigente = () => enSA("return root.querySelector('[data-qa-sa-vigente]').textContent + ' / ' + root.querySelector('[data-qa-sa-semana]').textContent;");
+          const vigente0 = await vigente();
+          await page.locator("[data-qa-sa-nueva]").click(); await wait(300);
+          const b1 = await botonesTarjeta();
+          const ayuda = await enSA("return !!root.querySelector('[data-it-sin-asignar-ayuda]');");
+          flow.saOpcionesClaras = b1.includes("Elegir alumnos…") && b1.includes("Guardar sin asignar") && ayuda;
+          if (!flow.saOpcionesClaras) console.log("detalle SA botones:", JSON.stringify(b1), ayuda);
+          await shot("08_sin_asignar_nueva");
+          await tocarSA(/^Guardar sin asignar$/); await wait(700);
+          let f = await filasSA();
+          flow.saGuarda = /Guardada sin asignar/.test(await toast()) && f.length === 2 && f.filter((x) => x.alumno === "").length === 1 && (await vigente()) === vigente0;
+          if (!flow.saGuarda) console.log("detalle SA guardar:", await toast(), JSON.stringify(f), await vigente());
+          // Recargar: vuelve solo desde el servidor.
+          await page.locator("[data-qa-sa-recargar]").click(); await wait(600);
+          const tarjetas = await enSA("return [...root.querySelectorAll('.it-routine-card-wrap')].map((c) => c.innerText.split('\\n').slice(0, 3).join(' | '));");
+          flow.saVuelveTrasRecargar = tarjetas.length === 1 && /Próxima rutina 1/.test(tarjetas[0]) && /Sin asignar/.test(tarjetas[0]);
+          if (!flow.saVuelveTrasRecargar) console.log("detalle SA recarga:", JSON.stringify(tarjetas));
+          // Reabrir y editar (kg del primer ejercicio del bloque principal) -> «Guardar cambios».
+          await enSA("const b = root.querySelector('.it-routine-header-btn'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(400);
+          await enSA("const b = [...root.querySelectorAll('button[aria-label=\"Más acciones del ejercicio\"]')].filter((e) => e.getBoundingClientRect().width > 0)[2]; b.scrollIntoView({ block: 'center' }); b.click();"); await wait(250);
+          await click(/^Editar$/); await wait(300);
+          await page.locator('[role="dialog"] input[placeholder="—"]').first().fill("77.5");
+          await click(/^GUARDAR$/); await wait(300);
+          await shot("09_sin_asignar_editada");
+          await tocarSA(/^Guardar cambios$/) || (await click(/Guardar cambios/)); await wait(800);
+          f = await filasSA();
+          const draft = f.find((x) => x.alumno === "");
+          flow.saEditaYGuarda = /Cambios guardados/.test(await toast()) && !!draft && /sq 4x8@77\.5 p90/.test(draft.txt) && /row 3x10@35 p60/.test(draft.txt) && f.length === 2 && (await vigente()) === vigente0;
+          if (!flow.saEditaYGuarda) console.log("detalle SA editar:", await toast(), JSON.stringify(f));
+          // Asignar a Alumno Demo Uno con el botón «Asignar» de la tarjeta.
+          await enSA("const b = root.querySelector('.it-routine-card-wrap button[aria-haspopup=\"listbox\"]'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(300);
+          await page.evaluate(() => { const l = [...document.querySelectorAll("label.it-routine-assign-row")].find((e) => /Alumno Demo Uno/i.test(e.innerText)); l.querySelector("input").click(); });
+          await wait(200);
+          const b2 = await botonesTarjeta();
+          const etiquetaAsignar = b2.includes("Asignar");
+          await shot("10_sin_asignar_elegido");
+          await tocarSA(/^Asignar$/); await wait(800);
+          f = await filasSA();
+          const nueva = f.find((x) => x.alumno === "demo-a1" && /Próxima rutina 1/.test(x.txt));
+          flow.saAsigna = etiquetaAsignar && /Rutina asignada/.test(await toast()) && f.length === 3 && !!nueva && /semana_activa 1/.test(nueva.txt) && /sq 4x8@77\.5 p90/.test(nueva.txt)
+            && f.some((x) => x.alumno === "" && /Próxima rutina 1/.test(x.txt)) && f.some((x) => /Rutina A \(guardada\)/.test(x.txt)) && /^Próxima rutina 1.* \/ 1$/.test(await vigente());
+          if (!flow.saAsigna) console.log("detalle SA asignar:", JSON.stringify(b2), await toast(), JSON.stringify(f), await vigente());
+          await shot("11_sin_asignar_asignada");
+          // Crear y asignar en el momento (flujo de siempre): rutina nueva + alumno elegido antes de guardar -> «Guardar» crea la fila del alumno.
+          await page.locator("[data-qa-sa-nueva]").click(); await wait(300);
+          await enSA("const cs = root.querySelectorAll('.it-routine-card-wrap'); const c = [...cs].find((x) => /Próxima rutina 2/.test(x.innerText)); const b = c.querySelector('button[aria-haspopup=\"listbox\"]'); b.scrollIntoView({ block: 'center' }); b.click();"); await wait(300);
+          await page.evaluate(() => { const l = [...document.querySelectorAll("label.it-routine-assign-row")].find((e) => /Alumna Demo Dos/i.test(e.innerText)); l.querySelector("input").click(); });
+          await wait(200);
+          const c2 = await enSA("const c = [...root.querySelectorAll('.it-routine-card-wrap')].find((x) => /Próxima rutina 2/.test(x.innerText)); const b = [...c.querySelectorAll('button.it-routine-btn')].find((e) => /^Guardar$/.test((e.innerText || '').trim())); if (!b) return null; b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 };");
+          if (c2) { await wait(150); await page.touchscreen.tap(c2.x, c2.y); }
+          await wait(800);
+          f = await filasSA();
+          flow.saCrearYAsignarEnElMomento = !!c2 && f.length === 4 && f.some((x) => x.alumno === "demo-a2" && /Próxima rutina 2/.test(x.txt) && /semana_activa 1/.test(x.txt));
+          if (!flow.saCrearYAsignarEnElMomento) console.log("detalle SA crear+asignar:", !!c2, JSON.stringify(f));
+          void SA;
+        }
       }
       const finalTxt = await txt();
       void finalTxt;

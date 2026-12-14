@@ -332,6 +332,9 @@ export function RoutineCard({
     });
   }
 
+  // Guardar: sin alumno => rutina SIN ASIGNAR (persistida, ningún alumno la ve). Con alumno y rutina nueva => crear y asignar (como siempre).
+  // Rutina sin asignar YA guardada + alumno elegido => «Asignar»: se crea la rutina del alumno (fila nueva, igual que asignar en el momento)
+  // y la sin asignar queda como estaba. La rutina actual del alumno no se toca hasta ese momento.
   const handleSave = async () => {
     setSaving(true);
     setSaveError('');
@@ -339,7 +342,22 @@ export function RoutineCard({
     try {
       const rActual = routines.find((x) => x.id === r.id) || r;
       var ids = selectedAlumnoIds.map(String).filter(Boolean);
-      var primary = ids.length ? ids[0] : null;
+      var teniaAlumno = rActual.alumno_id != null && rActual.alumno_id !== '';
+      if (ids.length === 0 && teniaAlumno) {
+        var msgQuitar = M(
+          lang,
+          'No se puede quitar el alumno de una rutina asignada. Duplicala para tener una copia sin asignar.',
+          'An assigned routine cannot be unassigned. Duplicate it to get an unassigned copy.',
+          'Não é possível remover o aluno de uma rotina atribuída. Duplique-a para ter uma cópia sem atribuição.'
+        );
+        setSaveError(msgQuitar);
+        toast2(msgQuitar);
+        setSaving(false);
+        return;
+      }
+      var asignarDesdeGuardada = !!rActual.saved && !teniaAlumno && ids.length > 0;
+      var primary = asignarDesdeGuardada ? null : ids.length ? ids[0] : null;
+      var extraIds = asignarDesdeGuardada ? ids : ids.slice(1);
       var daysCopy = sanitizeRoutineDaysForWrite(rActual.days);
       var fechaInicio = new Date().toLocaleDateString('es-AR');
       var primaryName = alumnoNombreById(primary);
@@ -356,6 +374,7 @@ export function RoutineCard({
         },
         entrenador_id: 'entrenador_principal',
         es_plantilla: !!rActual.es_plantilla,
+        sin_asignar: !primary && !rActual.es_plantilla,
       };
 
       if (isSaved) {
@@ -394,19 +413,27 @@ export function RoutineCard({
       }
 
       var newCards = [];
-      if (ids.length > 1) {
+      var fallidos = [];
+      if (extraIds.length > 0) {
         var extraResults = await Promise.all(
-          ids.slice(1).map(function (xid) {
+          extraIds.map(function (xid) {
             var xnm = alumnoNombreById(xid);
-            return sb.createRutina({
-              nombre: rActual.name,
-              alumno_id: xid,
-              datos: { days: daysCopy, alumno: xnm, note: rActual.note || '' },
-              entrenador_id: 'entrenador_principal',
-              fecha_inicio: fechaInicio,
-            }).then(function (res2) {
-              return { res2: res2, aid: xid, nm: xnm };
-            });
+            return Promise.resolve()
+              .then(function () {
+                return sb.createRutina({
+                  nombre: rActual.name,
+                  alumno_id: xid,
+                  datos: { days: daysCopy, alumno: xnm, note: rActual.note || '' },
+                  entrenador_id: 'entrenador_principal',
+                  fecha_inicio: fechaInicio,
+                });
+              })
+              .catch(function () {
+                return null;
+              })
+              .then(function (res2) {
+                return { res2: res2, aid: xid, nm: xnm };
+              });
           })
         );
         for (var xi = 0; xi < extraResults.length; xi++) {
@@ -422,6 +449,8 @@ export function RoutineCard({
               saved: true,
               collapsed: true,
             });
+          } else {
+            fallidos.push(xr.nm || xr.aid);
           }
         }
       }
@@ -431,20 +460,42 @@ export function RoutineCard({
         });
       }
 
+      savedContentSigRef.current = JSON.stringify([rActual.name, rActual.days, rActual.note || '']);
+      setLastSaved(new Date());
+      if (fallidos.length > 0) {
+        // Se conserva la selección de los que fallaron para reintentar con un toque.
+        var fallidosIds = extraIds.filter(function (xid) {
+          return fallidos.indexOf(alumnoNombreById(xid) || xid) !== -1;
+        });
+        setSelectedAlumnoIds((primary ? [String(primary)] : []).concat(fallidosIds));
+        setSavedAlumnoIds(primary ? [String(primary)] : []);
+        var msgFallo = M(lang, 'No se pudo asignar a: ', 'Could not assign to: ', 'Não foi possível atribuir a: ') + fallidos.join(', ');
+        setSaveError(msgFallo);
+        toast2(msgFallo);
+        setSaving(false);
+        return;
+      }
       setSelectedAlumnoIds(primary ? [String(primary)] : []);
       setSavedAlumnoIds(primary ? [String(primary)] : []);
-      savedContentSigRef.current = JSON.stringify([rActual.name, rActual.days, rActual.note || '']);
       setAssignOpen(false);
-      setLastSaved(new Date());
       toast2(
-        ids.length > 1
+        asignarDesdeGuardada
           ? M(
               lang,
-              'Rutina asignada a varios alumnos ✓',
-              'Routine saved for multiple athletes ✓',
-              'Rotina atribuída a vários alunos ✓'
+              'Rutina asignada. La versión sin asignar se conserva.',
+              'Routine assigned. The unassigned version is kept.',
+              'Rotina atribuída. A versão sem atribuição é mantida.'
             )
-          : M(lang, 'Rutina guardada ✓', 'Routine saved ✓', 'Rotina salva ✓')
+          : ids.length > 1
+            ? M(
+                lang,
+                'Rutina asignada a varios alumnos ✓',
+                'Routine saved for multiple athletes ✓',
+                'Rotina atribuída a vários alunos ✓'
+              )
+            : !primary && !rActual.es_plantilla
+              ? M(lang, 'Guardada sin asignar', 'Saved as unassigned', 'Salva sem atribuição')
+              : M(lang, 'Rutina guardada ✓', 'Routine saved ✓', 'Rotina salva ✓')
       );
     } catch (e) {
       setSaveError(saveFailedMsg);
@@ -653,13 +704,17 @@ export function RoutineCard({
 
   const staggerMs = Math.min(cardIndex * 40, 80);
 
+  // Rutina ya guardada sin alumno (sin asignar o plantilla) y con alumno elegido: el botón asigna.
+  var asignaDesdeGuardada = !!r.saved && savedAlumnoIds.length === 0 && hasAlumno;
   const saveLabel = saving
     ? M(lang, 'Guardando', 'Saving', 'Salvando')
     : !isDirty
       ? M(lang, 'Guardado', 'Saved', 'Salvo')
-      : !hasAlumno && savedAlumnoIds.length === 0 && !contentDirty
+      : asignaDesdeGuardada
         ? M(lang, 'Asignar', 'Assign', 'Atribuir')
-        : M(lang, 'Guardar', 'Save', 'Salvar');
+        : !hasAlumno && savedAlumnoIds.length === 0 && !r.es_plantilla
+          ? M(lang, 'Guardar sin asignar', 'Save unassigned', 'Salvar sem atribuir')
+          : M(lang, 'Guardar', 'Save', 'Salvar');
   const saveDisabled = saving || !isDirty;
   const saveActive = !saveDisabled;
   const singleAlumnoName =
@@ -847,6 +902,17 @@ export function RoutineCard({
         {saveError && (
           <div role="alert" style={{ fontSize: 13, fontWeight: 600, color: 'var(--danger)', marginTop: 8 }}>
             {saveError}
+          </div>
+        )}
+
+        {!hasAlumno && savedAlumnoIds.length === 0 && !r.es_plantilla && !saveError && (
+          <div data-it-sin-asignar-ayuda style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-muted)', marginTop: 8, lineHeight: 1.4 }}>
+            {M(
+              lang,
+              'Sin asignar: ningún alumno la ve. Elegí un alumno y tocá Asignar cuando quieras.',
+              'Unassigned: no athlete can see it. Pick an athlete and tap Assign when ready.',
+              'Sem atribuição: nenhum aluno a vê. Escolha um aluno e toque em Atribuir quando quiser.'
+            )}
           </div>
         )}
 

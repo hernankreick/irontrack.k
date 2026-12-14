@@ -37,6 +37,7 @@ export function RutinaView(props) {
     rutinasSBEntrenador = [],
     setRutinasSBEntrenador,
     onRestartRoutine,
+    rutinasSinAsignar = [],
   } = props;
 
   const lang = langProp || (es ? 'es' : 'en');
@@ -103,9 +104,14 @@ export function RutinaView(props) {
    * no estaban en `routines` (localStorage). Las fusionamos por id para que
    * filtros como «Asignadas» y la lista muestren el mismo dato que el servidor.
    */
+  // También las rutinas SIN ASIGNAR guardadas en el servidor (vuelven tras recargar o iniciar sesión en otro dispositivo).
   useEffect(
     function () {
-      if (!Array.isArray(rutinasSBEntrenador) || rutinasSBEntrenador.length === 0) {
+      var filasServidor = [].concat(
+        Array.isArray(rutinasSBEntrenador) ? rutinasSBEntrenador : [],
+        Array.isArray(rutinasSinAsignar) ? rutinasSinAsignar : []
+      );
+      if (filasServidor.length === 0) {
         return undefined;
       }
       setRoutines(function (prev) {
@@ -118,7 +124,7 @@ export function RutinaView(props) {
         }
         var next = prevList.slice();
         var changed = false;
-        rutinasSBEntrenador.forEach(function (rSB) {
+        filasServidor.forEach(function (rSB) {
           if (!rSB || rSB.id == null) return;
           var idKey = String(rSB.id);
           var idx = indexById.get(idKey);
@@ -126,7 +132,8 @@ export function RutinaView(props) {
             return String(a.id) === String(rSB.alumno_id);
           });
           var alumId = rSB.alumno_id != null ? rSB.alumno_id : null;
-          var alumNombre = (rSB.datos && rSB.datos.alumno) || (al && (al.nombre || al.email)) || '';
+          var alumNombreDatos = rSB.datos && typeof rSB.datos.alumno === 'string' ? rSB.datos.alumno : '';
+          var alumNombre = alumId != null ? alumNombreDatos || (al && (al.nombre || al.email)) || '' : '';
 
           if (idx !== undefined) {
             var cur = next[idx];
@@ -147,6 +154,7 @@ export function RutinaView(props) {
             alumno_id: alumId,
             alumno: alumNombre,
             note: (rSB.datos && rSB.datos.note) || '',
+            es_plantilla: rSB.es_plantilla === true,
             saved: true,
             collapsed: true,
           });
@@ -156,7 +164,7 @@ export function RutinaView(props) {
         return changed ? next : prev;
       });
     },
-    [rutinasSBEntrenador, alumnos, setRoutines]
+    [rutinasSBEntrenador, rutinasSinAsignar, alumnos, setRoutines]
   );
 
   const surfaceInput = darkMode ? '#151921' : '#f1f5f9';
@@ -199,6 +207,8 @@ export function RutinaView(props) {
           datos: { days, alumno: r.alumno || '', note: r.note || '' },
           entrenador_id: 'entrenador_principal',
           es_plantilla: !!r.es_plantilla,
+          // Sin alumno: se guarda como rutina sin asignar (ningún alumno la ve hasta que se asigne).
+          sin_asignar: !r.alumno_id && !r.es_plantilla,
         };
         if (r.saved) {
           const upd = await sb.updateRutina(r.id, payload);
