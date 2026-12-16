@@ -78,3 +78,22 @@ Entorno: PostgreSQL 16 local descartable (socket Unix, sin red; `scripts/lib/pgL
 | Safari/WebKit real, VoiceOver, safe area, teclado | No hay WebKit en el entorno. Se probó Chromium y se evitó CSS no soportado (`word-break` de respaldo). |
 | Storage (políticas del bucket de fotos) | No está versionado en el repositorio. |
 | Datos reales (preflight R5/R7/R9, cuentas vinculadas) | Requiere acceso de solo lectura a Supabase de producción. |
+
+## 7. Dueño de los borradores (PR #201): `4_borradores_dueno.sql` y diagnóstico `5_diagnostico_rutinas.sql`
+
+Borrador = rutina con `alumno_id` NULL y `es_plantilla` distinto de true (rutina «Sin asignar»). Preparado y probado en PostgreSQL local (`scripts/test-pgBorradoresDueno.mjs`, `scripts/test-pgDiagnosticoRutinas.mjs`). **No aplicado en Supabase.**
+
+- **App (sin migración):** un borrador nuevo se guarda con el uid del entrenador autenticado (`conDuenoDelBorrador`); sin sesión válida no se guarda y se avisa. Al editar un borrador no se envía `entrenador_id` (`sinCambiarDueno`): conserva su dueño. Asignadas y plantillas, sin cambios.
+- **`4_borradores_dueno.sql` (ajuste mínimo, después de `1_migracion.sql`):** el INSERT de un borrador exige `entrenador_id = auth.uid()` de un entrenador autorizado; un trigger `BEFORE UPDATE` conserva el dueño en toda edición desde la API (los clientes viejos que envían `entrenador_principal` no fallan) e impide convertir una rutina en un borrador que no sea de quien edita. postgres/service_role no quedan limitados. Idempotente; si se reaplica `1_migracion.sql`, reaplicar este archivo. Rollback: `4_borradores_dueno_rollback.sql` (y `3_rollback.sql` también quita el trigger).
+- **Decisión pendiente, borradores antiguos con `entrenador_principal`:** siguen visibles y editables para todo entrenador autorizado y el ajuste no los migra solo. Opciones: (a) dejarlos así (sin efecto mientras haya un solo entrenador); (b) pasarlos al uid del entrenador con un `UPDATE` de mantenimiento desde el editor SQL, solo si todos son de esa persona (el diagnóstico da el conteo); (c) dejar de aceptar el legado para borradores en `es_dueno`, solo después de (b), o quedarían invisibles.
+- **Hallazgo preexistente:** en RLS v1, el INSERT de una rutina **asignada** acepta `es_dueno(entrenador_id)` aunque el entrenador no gestione al alumno. Otro entrenador autorizado puede asignarle una rutina a un alumno ajeno (con su uid o con `entrenador_principal`), y pasa a ser la vigente del alumno. Lo corrige por separado `6_asignacion_gestor.sql` (§8).
+- **`5_diagnostico_rutinas.sql`:** una sola consulta de solo lectura (probada dentro de una transacción `READ ONLY`); devuelve estados y conteos sin correos ni identificadores. Reemplazar `TU_CORREO_AQUI` en el panel. Lo marcado «INDICIO» sale del texto de políticas y funciones y no prueba el acceso efectivo. Para una función SECURITY DEFINER informa que se ejecuta con los privilegios de su dueño y si ese rol tiene BYPASSRLS o es dueño de la tabla: de eso (y de si la tabla fuerza RLS) depende que RLS la limite.
+
+## 8. Asignación solo a alumnos propios: `6_asignacion_gestor.sql`
+
+Preparado y probado en PostgreSQL local (`scripts/test-pgAsignacionGestor.mjs`, con y sin `4_borradores_dueno.sql`; `test-pgRlsV1` sigue en 30/30 con el ajuste aplicado encima). **No aplicado en Supabase.** Independiente de §7; aplicar después de `1_migracion.sql` (y reaplicar si esta se vuelve a ejecutar).
+
+- Dos políticas **RESTRICTIVAS** (se suman con AND a las de RLS v1, no las reemplazan): INSERT de una fila con alumno solo si el entrenador lo gestiona (`gestiona_alumno`); UPDATE solo si el resultado es de un alumno que quien edita gestiona, o es el propio alumno (avance de `semana_activa`). Borradores y plantillas, sin cambios. Sin `USING (true)`: la verificación V2 de `2_verificacion.sql` sigue en 0 filas.
+- Probado: el entrenador asigna a su alumna desde la tarjeta y desde «Mis alumnos» (Semana 1); la base rechaza (403, 42501) asignar o reasignar a un alumno de otro entrenador y la rutina vigente del alumno y su semana se conservan, sin filas nuevas.
+- **Límite (dato legado a resolver):** un alumno con `alumnos.entrenador_id = 'entrenador_principal'` lo gestiona todo entrenador autorizado (RLS v1), así que cualquiera puede asignarle. El diagnóstico (§7) cuenta cuántos hay.
+- Rollback: `6_asignacion_gestor_rollback.sql`; `3_rollback.sql` también las quita (prefijo `it_rls_`).

@@ -8,6 +8,7 @@
 // | null; una falla de red puede LANZAR. Modos: ok | red (lanza TypeError) | nulo (null) | vacio ([]).
 // Sin Supabase, sin credenciales, sin red, sin almacenamiento del navegador.
 import { cleanRutinaWriteBody } from '../../lib/routineStore.js';
+import { actualizarSinDesasignar, conDuenoDelBorrador, sinCambiarDueno } from '../../lib/rutinaSinAsignar.js';
 import { RPC } from '../../lib/rpcClient.js';
 import { mergeOperationalDatos, withInitialSemanaActiva, updateRutinaPreservingOperational } from '../../lib/rutinaOperationalState.js';
 
@@ -50,6 +51,11 @@ export function diasDemo(sufijo) {
 }
 
 /** Rutina en el formato local de RutinaView (no guardada todavía). */
+/** Rutina local nueva SIN alumno (caso «preparar la próxima rutina antes del pago»). */
+export function rutinaLocalSinAlumno(n) {
+  return { id: 'local-sa-' + n, name: 'Próxima rutina ' + n + ' (sin alumno)', days: diasDemo(''), alumno_id: null, alumno: '', note: 'Nota de la rutina', saved: false, collapsed: false };
+}
+
 export function rutinaLocalNueva(n) {
   return { id: 'local-' + n, name: 'Rutina nueva ' + n + ' (sin guardar)', days: diasDemo(''), alumno_id: 'demo-a1', alumno: 'Alumno Demo Uno', note: '', saved: false, collapsed: false };
 }
@@ -66,6 +72,7 @@ export function crearServidorRutinasDemo(opts) {
   const estado = {
     modo: o.modo || MODOS.OK,
     latenciaMs: o.latenciaMs || 0,
+    sinSesion: false,
     updates: 0, updatesConfirmados: 0, creates: 0, createsConfirmados: 0, deletes: 0,
     bitacora: [],
   };
@@ -73,7 +80,7 @@ export function crearServidorRutinasDemo(opts) {
   const anotar = (op, resultado) => { notificar(); estado.bitacora.unshift({ n: estado.bitacora.length + 1, op, modo: estado.modo, resultado }); if (estado.bitacora.length > 12) estado.bitacora.pop(); };
 
   // Fila inicial (guardada) con estado operativo del alumno: semana_activa = 2 (se debe preservar al guardar).
-  const fila0 = { id: 'demo-r1', nombre: 'Rutina A (guardada)', alumno_id: 'demo-a1', entrenador_id: ENTRENADOR_DEMO, es_plantilla: false, datos: { days: diasDemo(''), alumno: 'Alumno Demo Uno', note: '', semana_activa: 2 } };
+  const fila0 = { id: 'demo-r1', nombre: 'Rutina A (guardada)', alumno_id: 'demo-a1', entrenador_id: ENTRENADOR_DEMO, es_plantilla: false, created_at: '2026-11-01T10:00:00.000Z', datos: { days: diasDemo(''), alumno: 'Alumno Demo Uno', note: '', semana_activa: 2 } };
   db.set(fila0.id, fila0);
 
   // Cliente falso con la RPC atómica de producción (it_rutina_guardar_contenido) implementada en memoria.
@@ -94,25 +101,33 @@ export function crearServidorRutinasDemo(opts) {
   const sb = {
     updateRutina: async (id, data) => {
       estado.updates++; notificar();
-      const body = cleanRutinaWriteBody(data);          // lanza si no hay alumno y no es plantilla (igual que producción)
+      const body = sinCambiarDueno(cleanRutinaWriteBody(data)); // borrador: conserva su dueño. Lanza si no hay alumno, no es plantilla y no se pidió «sin asignar» (igual que producción)
       if (estado.latenciaMs) await sleep(estado.latenciaMs);
       if (estado.modo === MODOS.RED) { anotar('update ' + id, 'lanzó TypeError (sin red)'); throw new TypeError('Failed to fetch'); }
       if (estado.modo === MODOS.NULO) { anotar('update ' + id, 'null'); return null; }
       if (estado.modo === MODOS.VACIO) { anotar('update ' + id, '[] (0 filas)'); return []; }
-      const res = await updateRutinaPreservingOperational(cliente, id, body);
+      // Igual que App.jsx: un guardado sin alumno no desasigna una fila que ya tiene alumno.
+      const res = await actualizarSinDesasignar(
+        body,
+        async () => ({ data: db.has(String(id)) ? clone(db.get(String(id))) : null, error: null }),
+        () => updateRutinaPreservingOperational(cliente, id, body)
+      );
       if (Array.isArray(res) && res.length > 0) estado.updatesConfirmados++;
       anotar('update ' + id, Array.isArray(res) ? res.length + ' fila(s)' : String(res));
       return res;
     },
     createRutina: async (data) => {
       estado.creates++; notificar();
-      const body = withInitialSemanaActiva(cleanRutinaWriteBody(data));
+      // Borrador nuevo: dueño = uid ficticio de la sesión ('coach-demo'), igual que App.jsx con el uid real. «Sin sesión»: lanza y no guarda.
+      let body;
+      try { body = await conDuenoDelBorrador(withInitialSemanaActiva(cleanRutinaWriteBody(data)), async () => (estado.sinSesion ? null : 'coach-demo')); }
+      catch (e) { anotar('create', 'sin sesión: no se guarda'); throw e; }
       if (estado.latenciaMs) await sleep(estado.latenciaMs);
       if (estado.modo === MODOS.RED) { anotar('create', 'lanzó TypeError (sin red)'); throw new TypeError('Failed to fetch'); }
       if (estado.modo === MODOS.NULO) { anotar('create', 'null'); return null; }
       if (estado.modo === MODOS.VACIO) { anotar('create', '[] (0 filas)'); return []; }
       seq++;
-      const fila = Object.assign({ id: 'demo-r' + (seq + 1) }, body);
+      const fila = Object.assign({ id: 'demo-r' + (seq + 1), created_at: new Date(Date.UTC(2026, 10, 20) + seq * 60000).toISOString() }, body);
       db.set(fila.id, clone(fila));
       estado.createsConfirmados++;
       anotar('create', '1 fila (' + fila.id + ')');
@@ -120,6 +135,8 @@ export function crearServidorRutinasDemo(opts) {
     },
     deleteRutina: async (id) => { estado.deletes++; db.delete(String(id)); return [{ id }]; },
     getRutinasByEntrenador: async () => [...db.values()].map(clone),
+    // Mismo filtro que App.jsx (alumno_id NULL y entrenador_id en la lista).
+    getRutinasSinAsignar: async (ids) => [...db.values()].filter((f) => f.alumno_id == null && (ids || []).includes(String(f.entrenador_id))).map(clone),
   };
 
   return {
@@ -128,6 +145,8 @@ export function crearServidorRutinasDemo(opts) {
     filas: () => [...db.values()].map(clone),
     setModo: (m) => { estado.modo = m; },
     setLatencia: (ms) => { estado.latenciaMs = ms; },
+    setSinSesion: (v) => { estado.sinSesion = !!v; notificar(); },
+    sinSesion: () => estado.sinSesion,
     resumen: () => ({ filas: db.size, updates: estado.updates, updatesConfirmados: estado.updatesConfirmados, creates: estado.creates, createsConfirmados: estado.createsConfirmados }),
   };
 }

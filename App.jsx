@@ -148,6 +148,7 @@ import { pagoGuardado } from './components/students/pagoAlumno.js';
 import { getActiveStudentRoutinePosition } from './lib/studentWeeklyProgress.js';
 import { updateRutinaSemanaActiva as updateRutinaSemanaActivaLib } from './lib/updateRutinaSemanaActiva.js';
 import { updateRutinaPreservingOperational, withInitialSemanaActiva } from './lib/rutinaOperationalState.js';
+import { actualizarSinDesasignar, conDuenoDelBorrador, sinCambiarDueno } from './lib/rutinaSinAsignar.js';
 import { reconcileCurrentRoutineForAlumno } from './lib/reconcileCurrentRoutine.js';
 import { reiniciarRutinaCiclo as reiniciarRutinaCicloLib } from './lib/reiniciarRutinaCiclo.js';
 import { readCicloActual, tipoReinicioVigente, TIPO_REINICIO } from './lib/rutinaCiclo.js';
@@ -381,6 +382,14 @@ const sb = {
     if (error) { console.error("[rutinas SELECT ERROR]", error); return null; }
     return data || [];
   },
+  // Rutinas sin asignar del entrenador (alumno_id NULL): las filtra lib/rutinaSinAsignar.js (excluye plantillas). null si falla.
+  getRutinasSinAsignar: async (entrenadorIds) => {
+    var ids = (entrenadorIds || []).map(function (id) { return String(id); }).filter(Boolean);
+    if (ids.length === 0) return [];
+    const { data, error } = await supabase.from("rutinas").select("*").is("alumno_id", null).in("entrenador_id", ids);
+    if (error) { console.error("[rutinas SIN ASIGNAR SELECT ERROR]", error); return null; }
+    return data || [];
+  },
   getRutinasByAlumnoIds: async (alumnoIds) => {
     var ids = (alumnoIds || []).map(function (id) { return String(id); }).filter(Boolean);
     if (ids.length === 0) return [];
@@ -391,15 +400,29 @@ const sb = {
   createRutina: async (data) => {
     // Toda rutina asignada nace con semana_activa = 1 explicita (las plantillas no).
     const body = withInitialSemanaActiva(cleanRutinaWriteBody(data));
-    const { data: created, error } = await supabase.from("rutinas").insert([body]).select();
+    // Borrador nuevo (sin alumno, no plantilla): dueño = uid del entrenador autenticado; sin sesion valida lanza y no se guarda.
+    const fila = await conDuenoDelBorrador(body, async function () {
+      const s = await getActiveSupabaseSession();
+      return s && s.user ? s.user.id : null;
+    }, isValidUuid);
+    const { data: created, error } = await supabase.from("rutinas").insert([fila]).select();
     if (error) { console.error("[rutinas INSERT ERROR]", error); return null; }
     return created || [];
   },
   // Los guardados del entrenador NO pisan el estado operativo (semana_activa, semana_reiniciada, semana_reiniciada_at): se fusiona contra
   // `datos` fresco de la DB (con la migracion P0, dentro del mismo UPDATE atomico). Solo los reinicios (it_rutina_reiniciar) cambian ese estado.
+  // Un guardado sin alumno no desasigna una rutina que ya tiene alumno en el servidor (lib/rutinaSinAsignar.js).
   updateRutina: async (id, data, options) => {
-    const body = cleanRutinaWriteBody(data);
-    return updateRutinaPreservingOperational(supabase, id, body, options);
+    // Editar un borrador no cambia su dueño (no se envia entrenador_id). Rutinas asignadas y plantillas: sin cambios.
+    const body = sinCambiarDueno(cleanRutinaWriteBody(data));
+    return actualizarSinDesasignar(
+      body,
+      async function () {
+        const r = await supabase.from("rutinas").select("alumno_id,es_plantilla").eq("id", id);
+        return { data: Array.isArray(r.data) ? (r.data[0] || null) : null, error: r.error || (Array.isArray(r.data) ? null : new Error("sin datos")) };
+      },
+      function () { return updateRutinaPreservingOperational(supabase, id, body, options); }
+    );
   },
   // Avance MONOTONO (nunca retrocede) de la semana del alumno; lo usa finalizeStudentSession. expectedCiclo: el ciclo de la sesion; si la rutina
   // fue reiniciada mientras tanto no avanza (devuelve { status: "ciclo_cambiado" }).
@@ -791,6 +814,8 @@ function GymApp() {
   const [mensajesEntrenadorPendientes, setMensajesEntrenadorPendientes] = useState([]);
   const [sugerencias, setSugerencias] = useState({});
   const [rutinasSBEntrenador, setRutinasSBEntrenador] = useState([]);
+  // Rutinas sin asignar del entrenador (persistidas en Supabase). Aparte de rutinasSBEntrenador: no cuentan en tableros ni metricas.
+  const [rutinasSinAsignar, setRutinasSinAsignar] = useState([]);
   const [rutinasLoaded, setRutinasLoaded] = useState(false);
   /** Incrementar para abrir la pestaña «+ Nuevo» en GestionBiblioteca (ej. desde menú Crear del dashboard). */
 
@@ -836,6 +861,7 @@ function GymApp() {
         return null;
       }
       var entrenadorId = loadedRutinas.entrenadorId;
+      if (Array.isArray(loadedRutinas.sinAsignar)) setRutinasSinAsignar(loadedRutinas.sinAsignar);
       if (!entrenadorId) {
         console.warn("[RUTINAS INIT] sin session.user.id, reintentando luego");
         return null;
@@ -1381,6 +1407,7 @@ function GymApp() {
     setCoachHistoriaCompleta(null);
     setMensajesEntrenadorPendientes([]);
     setRutinasSBEntrenador([]);
+    setRutinasSinAsignar([]);
     setRutinasSB([]);
     setLoadingSB(false);
     setUserMenuOpen(false);
@@ -3467,6 +3494,7 @@ function GymApp() {
         desktopCoachStableLayout: coachDesktopNavHidden,
         rutinasSBEntrenador: rutinasSBEntrenador,
         setRutinasSBEntrenador: setRutinasSBEntrenador,
+        rutinasSinAsignar: rutinasSinAsignar,
       },
       studentsProps: {
         allEx: allEx,

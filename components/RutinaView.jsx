@@ -2,6 +2,7 @@ import React, { useState, useRef, useLayoutEffect, useEffect, useMemo, useCallba
 import { EditExerciseModal } from './EditExerciseModal.jsx';
 import { emptyDays } from '../lib/routineTemplates.js';
 import { rutinaGuardada } from '../lib/routineStore.js';
+import { esErrorSinSesion } from '../lib/rutinaSinAsignar.js';
 import { sanitizeExerciseSnapshotForWrite, sanitizeRoutineDaysForWrite } from '../lib/exerciseResolve.js';
 import { coachType as T, coachSpace as S } from './coachUiScale.js';
 import { irontrackMsg as M } from '../lib/irontrackMsg.js';
@@ -37,6 +38,7 @@ export function RutinaView(props) {
     rutinasSBEntrenador = [],
     setRutinasSBEntrenador,
     onRestartRoutine,
+    rutinasSinAsignar = [],
   } = props;
 
   const lang = langProp || (es ? 'es' : 'en');
@@ -50,6 +52,8 @@ export function RutinaView(props) {
   const baselineRef = useRef(null);
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
+  // Sube cada vez que «Guardar cambios» guarda TODAS las rutinas: las tarjetas dejan de mostrarse con cambios pendientes.
+  const [guardadoGlobal, setGuardadoGlobal] = useState(0);
   /** Alinea la barra fija al ancho real de la columna (shell coach desktop). */
   const [saveBarBox, setSaveBarBox] = useState({ left: 0, width: null });
 
@@ -103,9 +107,14 @@ export function RutinaView(props) {
    * no estaban en `routines` (localStorage). Las fusionamos por id para que
    * filtros como «Asignadas» y la lista muestren el mismo dato que el servidor.
    */
+  // También las rutinas SIN ASIGNAR guardadas en el servidor (vuelven tras recargar o iniciar sesión en otro dispositivo).
   useEffect(
     function () {
-      if (!Array.isArray(rutinasSBEntrenador) || rutinasSBEntrenador.length === 0) {
+      var filasServidor = [].concat(
+        Array.isArray(rutinasSBEntrenador) ? rutinasSBEntrenador : [],
+        Array.isArray(rutinasSinAsignar) ? rutinasSinAsignar : []
+      );
+      if (filasServidor.length === 0) {
         return undefined;
       }
       setRoutines(function (prev) {
@@ -118,7 +127,7 @@ export function RutinaView(props) {
         }
         var next = prevList.slice();
         var changed = false;
-        rutinasSBEntrenador.forEach(function (rSB) {
+        filasServidor.forEach(function (rSB) {
           if (!rSB || rSB.id == null) return;
           var idKey = String(rSB.id);
           var idx = indexById.get(idKey);
@@ -126,7 +135,8 @@ export function RutinaView(props) {
             return String(a.id) === String(rSB.alumno_id);
           });
           var alumId = rSB.alumno_id != null ? rSB.alumno_id : null;
-          var alumNombre = (rSB.datos && rSB.datos.alumno) || (al && (al.nombre || al.email)) || '';
+          var alumNombreDatos = rSB.datos && typeof rSB.datos.alumno === 'string' ? rSB.datos.alumno : '';
+          var alumNombre = alumId != null ? alumNombreDatos || (al && (al.nombre || al.email)) || '' : '';
 
           if (idx !== undefined) {
             var cur = next[idx];
@@ -147,6 +157,7 @@ export function RutinaView(props) {
             alumno_id: alumId,
             alumno: alumNombre,
             note: (rSB.datos && rSB.datos.note) || '',
+            es_plantilla: rSB.es_plantilla === true,
             saved: true,
             collapsed: true,
           });
@@ -156,7 +167,7 @@ export function RutinaView(props) {
         return changed ? next : prev;
       });
     },
-    [rutinasSBEntrenador, alumnos, setRoutines]
+    [rutinasSBEntrenador, rutinasSinAsignar, alumnos, setRoutines]
   );
 
   const surfaceInput = darkMode ? '#151921' : '#f1f5f9';
@@ -199,6 +210,8 @@ export function RutinaView(props) {
           datos: { days, alumno: r.alumno || '', note: r.note || '' },
           entrenador_id: 'entrenador_principal',
           es_plantilla: !!r.es_plantilla,
+          // Sin alumno: se guarda como rutina sin asignar a ningún alumno (la app del alumno solo pide las suyas por alumno_id).
+          sin_asignar: !r.alumno_id && !r.es_plantilla,
         };
         if (r.saved) {
           const upd = await sb.updateRutina(r.id, payload);
@@ -218,14 +231,27 @@ export function RutinaView(props) {
         results.push({ id: r.id, name: r.name, ok: true });
       } catch (e) {
         console.error('[RutinaView] handleSaveAll', r.id, r.name, e);
-        results.push({ id: r.id, name: r.name, ok: false, reason: (e && e.message) || String(e) });
+        results.push({ id: r.id, name: r.name, ok: false, sinSesion: esErrorSinSesion(e), reason: (e && e.message) || String(e) });
       }
     }
 
     const failed = results.filter((x) => !x.ok);
     if (failed.length === 0) {
       setHasUnsaved(false);
+      setGuardadoGlobal((n) => n + 1);
       toast2(M(lang, 'Cambios guardados ✓', 'Changes saved ✓', 'Alterações salvas ✓'));
+      return;
+    }
+    // Sin sesión válida no se guardó ningún borrador nuevo: aviso claro (lo demás que se haya guardado queda guardado).
+    if (failed.some((f) => f.sinSesion)) {
+      toast2(
+        M(
+          lang,
+          'Tu sesión no es válida. Volvé a iniciar sesión para guardar la rutina.',
+          'Your session is not valid. Sign in again to save the routine.',
+          'Sua sessão não é válida. Entre novamente para salvar a rotina.'
+        )
+      );
       return;
     }
     if (failed.length === results.length) {
@@ -450,6 +476,7 @@ export function RutinaView(props) {
               setRutinasSBEntrenador={setRutinasSBEntrenador}
               rutinasSBEntrenador={rutinasSBEntrenador}
               onRestartRoutine={onRestartRoutine}
+              guardadoGlobal={guardadoGlobal}
             />
           ))
         )}

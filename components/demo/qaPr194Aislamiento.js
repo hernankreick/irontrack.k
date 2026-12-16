@@ -16,6 +16,20 @@ export const estadoAislamiento = {
 function avisar() { estadoAislamiento.listeners.forEach((f) => { try { f(); } catch (e) {} }); }
 export function suscribirAislamiento(f) { estadoAislamiento.listeners.push(f); return () => { estadoAislamiento.listeners = estadoAislamiento.listeners.filter((x) => x !== f); }; }
 
+// Copia de las funciones ORIGINALES de localStorage, tomada justo antes de pasarlo a memoria. Solo se entrega acotada a UNA clave
+// (accesoRealPorClave): la demo «Rutinas sin asignar» la usa para sobrevivir a una recarga. qa-pr194 no la usa.
+var original = null;
+export function accesoRealPorClave(clave) {
+  var k = String(clave);
+  var o = original;
+  return {
+    disponible: !!o,
+    leer: function () { if (!o) return null; try { return o.get.call(o.ls, k); } catch (e) { return null; } },
+    escribir: function (v) { if (!o) return false; try { o.set.call(o.ls, k, String(v)); return true; } catch (e) { return false; } },
+    borrar: function () { if (!o) return; try { o.remove.call(o.ls, k); } catch (e) { /* sin almacenamiento */ } },
+  };
+}
+
 function registrar(tipo, destino) {
   estadoAislamiento.intentosRed.push({ tipo, destino: String(destino).slice(0, 80) });
   avisar();
@@ -30,6 +44,9 @@ export function instalarAislamiento(win) {
     var mem = new WeakMap();
     var mapa = function (s) { var m = mem.get(s); if (!m) { m = new Map(); mem.set(s, m); } return m; };
     var P = w.Storage && w.Storage.prototype;
+    if (P && !original) {
+      try { var ls = w.localStorage; if (ls) original = { ls: ls, get: P.getItem, set: P.setItem, remove: P.removeItem }; } catch (e) { original = null; }
+    }
     if (P) {
       P.getItem = function (k) { var m = mapa(this); return m.has(String(k)) ? m.get(String(k)) : null; };
       P.setItem = function (k, v) { mapa(this).set(String(k), String(v)); };
