@@ -122,7 +122,8 @@ for (const idType of ["text", "uuid"]) {
     assert.equal(porMisAlumnos.status, 201, "asignar por «Mis alumnos» (uid): sin cambios");
     // HALLAZGO PREEXISTENTE (RLS v1, fuera de este ajuste): para una rutina ASIGNADA, el INSERT exige ser dueño de la fila (es_dueno: uid propio
     // o 'entrenador_principal') O gestionar al alumno; no exige gestionar al alumno. Otro entrenador autorizado puede asignarle una rutina a una
-    // alumna que no gestiona, y esa rutina pasa a ser la vigente de la alumna. Se documenta (no se oculta) y queda como decisión pendiente.
+    // alumna que no gestiona, y esa rutina pasa a ser la vigente de la alumna. Lo corrige por separado 6_asignacion_gestor.sql
+    // (scripts/test-pgAsignacionGestor.mjs); aquí, sin ese ajuste, se documenta el comportamiento de RLS v1.
     assert.equal((await crearComoApp(c2, C2, payloadAsignada("C2 a alumna de C1", IA, DIAS))).status, 201, "preexistente: con el valor compartido");
     const conUid = await c2.post("rutinas", withInitialSemanaActiva(cleanRutinaWriteBody({ nombre: "C2 con uid", alumno_id: IA, entrenador_id: C2, datos: { days: DIAS } })));
     assert.equal(conUid.status, 201, "preexistente: también con su uid propio");

@@ -13,6 +13,7 @@ if (!available()) { console.log("# omitido: no hay PostgreSQL local (binarios in
 const D = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "rls-v1");
 const DIAG = readFileSync(path.join(D, "5_diagnostico_rutinas.sql"), "utf8");
 const MIG = readFileSync(path.join(D, "1_migracion.sql"), "utf8"), AJUSTE = readFileSync(path.join(D, "4_borradores_dueno.sql"), "utf8");
+const ASIG = readFileSync(path.join(D, "6_asignacion_gestor.sql"), "utf8");
 let n = 0; const test = async (name, fn) => { await fn(); n++; console.log("ok -", name); };
 const U = (c, i) => c.repeat(8) + "-" + c.repeat(4) + "-4" + c.repeat(3) + "-8" + c.repeat(3) + "-" + String(i).padStart(12, "0");
 const C1 = U("c", 1), UA = U("a", 1), IA = U("1", 1), IB = U("2", 1), IC = U("3", 1);
@@ -52,6 +53,7 @@ for (const idType of ["text", "uuid"]) {
       assert.ok(pg.sql(MIG, db).ok);
     }
     if (etapa >= 2) assert.ok(pg.sql(AJUSTE, db).ok);
+    if (etapa >= 3) assert.ok(pg.sql(ASIG, db).ok);
     return db;
   };
 
@@ -67,9 +69,12 @@ for (const idType of ["text", "uuid"]) {
     assert.equal(f["anon SELECT"], "true");
     assert.equal(f["INDICIO: anon tiene SELECT y hay RLS apagada o una política SELECT/ALL con USING true para anon o public"], "true");
     assert.equal(f["ajuste de borradores (4_borradores_dueno.sql) aplicado"], "false");
+    assert.equal(f["ajuste de asignación (6_asignacion_gestor.sql) aplicado"], "false");
     assert.equal(f["cantidad encontradas"], "1");
     const func = Object.entries(f).find(([k]) => k.startsWith("public.it_rutina_guardar_contenido("))[1];
-    assert.match(func, /SECURITY DEFINER: no la limita RLS/); assert.match(func, /anon=true/); assert.match(func, /INDICIO menciona auth\.uid\(\) o auth\.jwt\(\): false/);
+    assert.match(func, /con los privilegios de su dueño postgres \(SECURITY DEFINER\)\. Si RLS la limita depende de ese rol/);
+    assert.match(func, /dueño con BYPASSRLS: true/); assert.match(func, /dueño es dueño de public\.rutinas: true/);
+    assert.doesNotMatch(func, /no la limita RLS/); assert.match(func, /anon=true/); assert.match(func, /INDICIO menciona auth\.uid\(\) o auth\.jwt\(\): false/);
     assert.equal(f["padrón it_authz.entrenadores_autorizados existe (RLS v1 aplicada)"], "false");
     assert.equal(f["tu cuenta figura en el padrón"], "no aplica: el padrón no existe");
     assert.equal(f["sin cuenta vinculada (perderían acceso con RLS v1)"], "2");
@@ -89,6 +94,10 @@ for (const idType of ["text", "uuid"]) {
     const aj = correr(nueva(2), conCorreo);
     assert.equal(aj["ajuste de borradores (4_borradores_dueno.sql) aplicado"], "true");
     assert.equal(aj["INDICIO: políticas PERMISSIVE con USING true o WITH CHECK true"], "0");
+    assert.equal(aj["ajuste de asignación (6_asignacion_gestor.sql) aplicado"], "false");
+    const asig = correr(nueva(3), conCorreo);
+    assert.equal(asig["ajuste de asignación (6_asignacion_gestor.sql) aplicado"], "true");
+    assert.equal(asig["ajuste de borradores (4_borradores_dueno.sql) aplicado"], "true");
   });
 }
 pg.stop();

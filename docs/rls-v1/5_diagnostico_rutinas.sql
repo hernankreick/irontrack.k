@@ -39,6 +39,8 @@ select seccion, item, valor from (
   union all select 15, '1 RLS rutinas', 'ajuste de borradores (4_borradores_dueno.sql) aplicado',
                    ((select count(*) from pol where policyname = 'it_rls_rutinas_insert' and coalesce(with_check, '') ~ 'es_plantilla') > 0
                     and exists (select 1 from pg_trigger where tgname = 'it_guard_rutinas_dueno'))::text
+  union all select 15.5, '1 RLS rutinas', 'ajuste de asignación (6_asignacion_gestor.sql) aplicado',
+                   ((select count(*) from pol where policyname in ('it_rls_rutinas_asignacion_insert', 'it_rls_rutinas_asignacion_update') and permissive = 'RESTRICTIVE') = 2)::text
   union all select 16, '1 RLS rutinas', 'INDICIO: políticas PERMISSIVE con USING true o WITH CHECK true',
                    (select count(*)::text from pol where permissive = 'PERMISSIVE' and (trim(coalesce(qual, '')) = 'true' or trim(coalesce(with_check, '')) = 'true'))
   union all select 20 + row_number() over (order by policyname), '1b política (texto)', policyname || ' · ' || cmd || ' · roles ' || array_to_string(roles, ',') || ' · ' || permissive,
@@ -59,7 +61,10 @@ select seccion, item, valor from (
   -- 3) Funciones it_rutina_*
   union all select 200, '3 funciones it_rutina_*', 'cantidad encontradas', (select count(*)::text from fn)
   union all select 200 + row_number() over (order by proname), '3 funciones it_rutina_*', esquema || '.' || proname || '(' || pg_get_function_identity_arguments(oid) || ')',
-                   'se ejecuta como: ' || case when prosecdef then 'su dueño ' || dueno || ' (SECURITY DEFINER: no la limita RLS)' else 'quien la llama (SECURITY INVOKER)' end
+                   'se ejecuta ' || case when prosecdef then 'con los privilegios de su dueño ' || dueno || ' (SECURITY DEFINER). Si RLS la limita depende de ese rol (BYPASSRLS o dueño de la tabla) y de si la tabla fuerza RLS'
+                                          else 'con los privilegios de quien la llama (SECURITY INVOKER): RLS aplica como a ese usuario' end
+                   || ' · dueño con BYPASSRLS: ' || coalesce((select r.rolbypassrls::text from pg_roles r where r.rolname = dueno), 'desconocido')
+                   || ' · dueño es dueño de public.rutinas: ' || coalesce((select (c.relowner::regrole::text = dueno)::text from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'rutinas'), 'desconocido')
                    || ' · search_path fijo: ' || coalesce((select (count(*) > 0)::text from unnest(proconfig) c where c like 'search_path=%'), 'false')
                    || ' · pueden ejecutarla: anon=' || has_function_privilege('anon', oid, 'EXECUTE')::text
                    || ', authenticated=' || has_function_privilege('authenticated', oid, 'EXECUTE')::text
