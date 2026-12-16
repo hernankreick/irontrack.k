@@ -148,7 +148,7 @@ import { pagoGuardado } from './components/students/pagoAlumno.js';
 import { getActiveStudentRoutinePosition } from './lib/studentWeeklyProgress.js';
 import { updateRutinaSemanaActiva as updateRutinaSemanaActivaLib } from './lib/updateRutinaSemanaActiva.js';
 import { updateRutinaPreservingOperational, withInitialSemanaActiva } from './lib/rutinaOperationalState.js';
-import { actualizarSinDesasignar } from './lib/rutinaSinAsignar.js';
+import { actualizarSinDesasignar, conDuenoDelBorrador, sinCambiarDueno } from './lib/rutinaSinAsignar.js';
 import { reconcileCurrentRoutineForAlumno } from './lib/reconcileCurrentRoutine.js';
 import { reiniciarRutinaCiclo as reiniciarRutinaCicloLib } from './lib/reiniciarRutinaCiclo.js';
 import { readCicloActual, tipoReinicioVigente, TIPO_REINICIO } from './lib/rutinaCiclo.js';
@@ -400,7 +400,12 @@ const sb = {
   createRutina: async (data) => {
     // Toda rutina asignada nace con semana_activa = 1 explicita (las plantillas no).
     const body = withInitialSemanaActiva(cleanRutinaWriteBody(data));
-    const { data: created, error } = await supabase.from("rutinas").insert([body]).select();
+    // Borrador nuevo (sin alumno, no plantilla): dueño = uid del entrenador autenticado; sin sesion valida lanza y no se guarda.
+    const fila = await conDuenoDelBorrador(body, async function () {
+      const s = await getActiveSupabaseSession();
+      return s && s.user ? s.user.id : null;
+    }, isValidUuid);
+    const { data: created, error } = await supabase.from("rutinas").insert([fila]).select();
     if (error) { console.error("[rutinas INSERT ERROR]", error); return null; }
     return created || [];
   },
@@ -408,7 +413,8 @@ const sb = {
   // `datos` fresco de la DB (con la migracion P0, dentro del mismo UPDATE atomico). Solo los reinicios (it_rutina_reiniciar) cambian ese estado.
   // Un guardado sin alumno no desasigna una rutina que ya tiene alumno en el servidor (lib/rutinaSinAsignar.js).
   updateRutina: async (id, data, options) => {
-    const body = cleanRutinaWriteBody(data);
+    // Editar un borrador no cambia su dueño (no se envia entrenador_id). Rutinas asignadas y plantillas: sin cambios.
+    const body = sinCambiarDueno(cleanRutinaWriteBody(data));
     return actualizarSinDesasignar(
       body,
       async function () {

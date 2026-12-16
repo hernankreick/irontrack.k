@@ -456,6 +456,15 @@ async function main() {
           flow.saOpcionesClaras = b1.includes("Elegir alumnos…") && b1.includes("Guardar sin asignar") && ayuda;
           if (!flow.saOpcionesClaras) console.log("detalle SA botones:", JSON.stringify(b1), ayuda);
           await shot("08_sin_asignar_nueva");
+          // Sesión vencida: el borrador NO se guarda y el aviso es claro (no el error genérico).
+          await page.locator("[data-qa-sa-sin-sesion]").click(); await wait(200);
+          await tocarSA(/^Guardar sin asignar$/); await wait(700);
+          const avisoSesion = await enSA("const e = root.querySelector('.it-routine-card-wrap'); return e ? e.innerText : '';");
+          flow.saSinSesionNoGuarda = /Tu sesión no es válida\. Volvé a iniciar sesión para guardar la rutina\./.test(await toast())
+            && /Tu sesión no es válida/.test(avisoSesion) && (await filasSA()).length === 1 && (await botonesTarjeta()).includes("Guardar sin asignar");
+          if (!flow.saSinSesionNoGuarda) console.log("detalle SA sin sesión:", await toast(), JSON.stringify(await filasSA()), avisoSesion.slice(0, 200));
+          await shot("08b_sin_sesion");
+          await page.locator("[data-qa-sa-sin-sesion]").click(); await wait(200);
           await tocarSA(/^Guardar sin asignar$/); await wait(700);
           let f = await filasSA();
           flow.saGuarda = /Guardada sin asignar/.test(await toast()) && f.length === 2 && f.filter((x) => x.alumno === "").length === 1 && (await vigente()) === vigente0;
@@ -858,6 +867,8 @@ async function main() {
         await tocarBoton("[data-it-routine-save]", /^Guardar sin asignar$/); await wait(700);
         let f = await filas();
         flow.guardaSinAsignar = /Guardada sin asignar/.test(await toast()) && f.some((x) => x.alumno === "" && /Próximo bloque de Lucía/.test(x.txt)) && (await alumna()) === "Bloque actual de Lucía / Semana 3";
+        // Dueño del borrador nuevo: la cuenta de la sesión (uid ficticio 'coach-demo'), no el identificador compartido.
+        flow.borradorEsDeLaCuenta = await page.evaluate(() => [...document.querySelectorAll("[data-qa-sa2-fila]")].some((li) => /Próximo bloque de Lucía/.test(li.textContent) && li.getAttribute("data-alumno") === "" && (li.querySelector("[data-qa-sa2-dueno]") || {}).getAttribute?.("data-qa-sa2-dueno") === "coach-demo" && /dueño: tu cuenta/.test(li.textContent)));
         // Recarga REAL de la página (como recargar Safari).
         await page.reload({ waitUntil: "load" }); await wait(800);
         const tarjetas = await page.evaluate(() => [...document.querySelectorAll(".it-routine-card-wrap")].map((c) => c.innerText.split("\n").slice(0, 3).join(" | ")));
@@ -900,6 +911,8 @@ async function main() {
         await shot("05_asignada");
         await page.reload({ waitUntil: "load" }); await wait(800);
         flow.asignacionPersiste = (await alumna()) === "Próximo bloque de Lucía / Semana 1";
+        // Tras editar, guardar con la barra y asignar, el borrador sigue sin alumno y con el mismo dueño.
+        flow.borradorConservaDueno = await page.evaluate(() => [...document.querySelectorAll("[data-qa-sa2-fila]")].some((li) => /Próximo bloque de Lucía/.test(li.textContent) && li.getAttribute("data-alumno") === "" && (li.querySelector("[data-qa-sa2-dueno]") || {}).getAttribute?.("data-qa-sa2-dueno") === "coach-demo"));
         // Aislamiento: el canario de la app real sigue intacto y la demo no creó claves fuera de la suya.
         const claves = await page.evaluate(() => new Promise((resolve) => {
           const fr = document.createElement("iframe"); fr.style.display = "none"; fr.src = "/icons/favicon-32.png"; document.body.appendChild(fr);

@@ -7,6 +7,7 @@ import { resolveExerciseTitle, pickVideoUrl, sanitizeRoutineDaysForWrite } from 
 import { coachType, coachSpace, coachTypeMobile, coachSpaceMobile } from '../coachUiScale.js';
 import { irontrackMsg as M } from '../../lib/irontrackMsg.js';
 import { rutinaGuardada } from '../../lib/routineStore.js';
+import { esErrorSinSesion } from '../../lib/rutinaSinAsignar.js';
 import { toTitleCase, initialsOf } from '../../lib/textFormat.js';
 import RoutineCardActionMenu from './RoutineCardActionMenu.jsx';
 import RoutineDeleteConfirmModals from './RoutineDeleteConfirmModals.jsx';
@@ -524,8 +525,17 @@ export function RoutineCard({
               : M(lang, 'Rutina guardada ✓', 'Routine saved ✓', 'Rotina salva ✓')
       );
     } catch (e) {
-      setSaveError(saveFailedMsg);
-      toast2(saveFailedMsg);
+      // Sin sesión válida el borrador no se guarda (no puede quedar sin dueño): aviso claro en lugar del error genérico.
+      var msgError = esErrorSinSesion(e)
+        ? M(
+            lang,
+            'Tu sesión no es válida. Volvé a iniciar sesión para guardar la rutina.',
+            'Your session is not valid. Sign in again to save the routine.',
+            'Sua sessão não é válida. Entre novamente para salvar a rotina.'
+          )
+        : saveFailedMsg;
+      setSaveError(msgError);
+      toast2(msgError);
     }
     setSaving(false);
   };

@@ -5,10 +5,12 @@
 // Puro y testeable en node (scripts/test-demoRutinasSinAsignar.mjs): el almacenamiento y el reloj se inyectan.
 import { cleanRutinaWriteBody, selectCurrentRoutine } from '../../lib/routineStore.js';
 import { withInitialSemanaActiva, readSemanaActiva } from '../../lib/rutinaOperationalState.js';
-import { actualizarSinDesasignar, filtrarRutinasSinAsignar } from '../../lib/rutinaSinAsignar.js';
+import { actualizarSinDesasignar, filtrarRutinasSinAsignar, conDuenoDelBorrador, sinCambiarDueno } from '../../lib/rutinaSinAsignar.js';
 import { applyContenidoRow } from '../../lib/rutinaRpc.js';
 
 export const ENTRENADOR_DEMO = 'entrenador_principal';
+// Uid ficticio del entrenador de la sesión: dueño de los borradores NUEVOS (igual que App.jsx con el uid real).
+export const UID_COACH_DEMO = 'coach-demo';
 export const ALUMNOS_DEMO = [
   { id: 'demo-lucia', nombre: 'Lucía Ficticia', email: 'lucia@demo.invalid' },
   { id: 'demo-martin', nombre: 'Martín Ficticio', email: 'martin@demo.invalid' },
@@ -67,7 +69,7 @@ export function crearServidorPersistente(opts) {
   };
   const sb = {
     createRutina: async (data) => {
-      const body = withInitialSemanaActiva(cleanRutinaWriteBody(data));
+      const body = await conDuenoDelBorrador(withInitialSemanaActiva(cleanRutinaWriteBody(data)), async () => UID_COACH_DEMO);
       estado.seq += 1;
       const nueva = Object.assign({ id: 'demo-sa-' + estado.seq, created_at: nuevoCreatedAt() }, clone(body));
       estado.filas.push(nueva);
@@ -75,7 +77,7 @@ export function crearServidorPersistente(opts) {
       return [clone(nueva)];
     },
     updateRutina: async (id, data) => {
-      const body = cleanRutinaWriteBody(data);
+      const body = sinCambiarDueno(cleanRutinaWriteBody(data));
       return actualizarSinDesasignar(
         body,
         async () => ({ data: fila(id) ? clone(fila(id)) : null, error: null }),

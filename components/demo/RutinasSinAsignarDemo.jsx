@@ -12,7 +12,7 @@ import { getAppThemeTokens } from '../../lib/appThemeTokens.js';
 import { loadRutinasSinAsignar } from '../../lib/coachDataLoaders.js';
 import { estadoAislamiento } from './qaPr194Aislamiento.js';
 import { almacenDisponible, leerDemo, escribirDemo, CLAVE_DEMO } from './rutinasSinAsignarAlmacen.js';
-import { ALUMNOS_DEMO, ALUMNA_PRINCIPAL, crearServidorPersistente, vistaAlumno } from './rutinasSinAsignarDemoData.js';
+import { ALUMNOS_DEMO, ALUMNA_PRINCIPAL, crearServidorPersistente, vistaAlumno, UID_COACH_DEMO, ENTRENADOR_DEMO } from './rutinasSinAsignarDemoData.js';
 
 const CSS = `
 .sa { min-height:100vh; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size:16px; line-height:1.45; }
@@ -63,7 +63,7 @@ export default function RutinasSinAsignarDemo() {
   const [addExMuscle, setAddExMuscle] = useState(null);
   const [addExSelectedIds, setAddExSelectedIds] = useState([]);
   const cargar = useCallback(async () => {
-    const sa = await loadRutinasSinAsignar({ sb: server.sb, entrenadorId: 'coach-demo' });
+    const sa = await loadRutinasSinAsignar({ sb: server.sb, entrenadorId: UID_COACH_DEMO });
     setRoutines([]);
     setSinAsignar(sa || []);
     setAsignadas(server.asignadas());
@@ -160,6 +160,7 @@ export default function RutinasSinAsignarDemo() {
             {filas.map((f) => (
               <li key={f.id} data-qa-sa2-fila data-alumno={f.alumno_id == null ? '' : f.alumno_id}>
                 <b>{f.nombre}</b> · alumno: {nombreAlumno(f.alumno_id)} · semana {f.datos && f.datos.semana_activa != null ? f.datos.semana_activa : '—'} ·{' '}
+                dueño: <span data-qa-sa2-dueno={f.entrenador_id}>{f.entrenador_id === UID_COACH_DEMO ? 'tu cuenta' : f.entrenador_id === ENTRENADOR_DEMO ? 'compartido (legado)' : 'otro'}</span> ·{' '}
                 <span data-qa-sa2-resumen>{(f.datos.days || []).map((d) => (d.exercises || []).map((e) => e.id + ' ' + e.sets + 'x' + e.reps + '@' + (e.kg || '-')).join(', ')).join(' | ')}</span>
               </li>
             ))}

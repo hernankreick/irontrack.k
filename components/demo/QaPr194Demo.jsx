@@ -307,6 +307,7 @@ function SeccionSinAsignar({ darkMode, colores, toast2 }) {
       <div className="qa-grid">
         <button type="button" className="qa-btn" data-qa-sa-nueva onClick={agregar}>Agregar rutina sin alumno</button>
         <button type="button" className="qa-btn" data-qa-sa-recargar onClick={recargar}>Recargar vista</button>
+        <button type="button" className="qa-btn" aria-pressed={server.sinSesion()} data-qa-sa-sin-sesion onClick={() => server.setSinSesion(!server.sinSesion())}>{server.sinSesion() ? 'Sin sesión: activado' : 'Simular sesión vencida'}</button>
       </div>
       <div className="qa-rv">
         <RutinaView

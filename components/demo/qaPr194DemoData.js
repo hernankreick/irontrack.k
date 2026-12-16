@@ -8,7 +8,7 @@
 // | null; una falla de red puede LANZAR. Modos: ok | red (lanza TypeError) | nulo (null) | vacio ([]).
 // Sin Supabase, sin credenciales, sin red, sin almacenamiento del navegador.
 import { cleanRutinaWriteBody } from '../../lib/routineStore.js';
-import { actualizarSinDesasignar } from '../../lib/rutinaSinAsignar.js';
+import { actualizarSinDesasignar, conDuenoDelBorrador, sinCambiarDueno } from '../../lib/rutinaSinAsignar.js';
 import { RPC } from '../../lib/rpcClient.js';
 import { mergeOperationalDatos, withInitialSemanaActiva, updateRutinaPreservingOperational } from '../../lib/rutinaOperationalState.js';
 
@@ -72,6 +72,7 @@ export function crearServidorRutinasDemo(opts) {
   const estado = {
     modo: o.modo || MODOS.OK,
     latenciaMs: o.latenciaMs || 0,
+    sinSesion: false,
     updates: 0, updatesConfirmados: 0, creates: 0, createsConfirmados: 0, deletes: 0,
     bitacora: [],
   };
@@ -100,7 +101,7 @@ export function crearServidorRutinasDemo(opts) {
   const sb = {
     updateRutina: async (id, data) => {
       estado.updates++; notificar();
-      const body = cleanRutinaWriteBody(data);          // lanza si no hay alumno, no es plantilla y no se pidió «sin asignar» (igual que producción)
+      const body = sinCambiarDueno(cleanRutinaWriteBody(data)); // borrador: conserva su dueño. Lanza si no hay alumno, no es plantilla y no se pidió «sin asignar» (igual que producción)
       if (estado.latenciaMs) await sleep(estado.latenciaMs);
       if (estado.modo === MODOS.RED) { anotar('update ' + id, 'lanzó TypeError (sin red)'); throw new TypeError('Failed to fetch'); }
       if (estado.modo === MODOS.NULO) { anotar('update ' + id, 'null'); return null; }
@@ -117,7 +118,10 @@ export function crearServidorRutinasDemo(opts) {
     },
     createRutina: async (data) => {
       estado.creates++; notificar();
-      const body = withInitialSemanaActiva(cleanRutinaWriteBody(data));
+      // Borrador nuevo: dueño = uid ficticio de la sesión ('coach-demo'), igual que App.jsx con el uid real. «Sin sesión»: lanza y no guarda.
+      let body;
+      try { body = await conDuenoDelBorrador(withInitialSemanaActiva(cleanRutinaWriteBody(data)), async () => (estado.sinSesion ? null : 'coach-demo')); }
+      catch (e) { anotar('create', 'sin sesión: no se guarda'); throw e; }
       if (estado.latenciaMs) await sleep(estado.latenciaMs);
       if (estado.modo === MODOS.RED) { anotar('create', 'lanzó TypeError (sin red)'); throw new TypeError('Failed to fetch'); }
       if (estado.modo === MODOS.NULO) { anotar('create', 'null'); return null; }
@@ -141,6 +145,8 @@ export function crearServidorRutinasDemo(opts) {
     filas: () => [...db.values()].map(clone),
     setModo: (m) => { estado.modo = m; },
     setLatencia: (ms) => { estado.latenciaMs = ms; },
+    setSinSesion: (v) => { estado.sinSesion = !!v; notificar(); },
+    sinSesion: () => estado.sinSesion,
     resumen: () => ({ filas: db.size, updates: estado.updates, updatesConfirmados: estado.updatesConfirmados, creates: estado.creates, createsConfirmados: estado.createsConfirmados }),
   };
 }

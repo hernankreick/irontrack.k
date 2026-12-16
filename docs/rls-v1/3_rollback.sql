@@ -16,6 +16,7 @@ END $$;
 DROP TRIGGER IF EXISTS it_guard_alumnos ON public.alumnos;
 DROP TRIGGER IF EXISTS it_guard_mensajes ON public.mensajes;
 DROP TRIGGER IF EXISTS it_guard_rutinas ON public.rutinas;
+DROP TRIGGER IF EXISTS it_guard_rutinas_dueno ON public.rutinas;   -- ajuste 4_borradores_dueno.sql (si se aplicó)
 -- Las funciones y el padron de it_authz se CONSERVAN (el padron cargado no se pierde; sin politicas que las usen no tienen efecto).
 COMMIT;
 NOTIFY pgrst, 'reload schema';

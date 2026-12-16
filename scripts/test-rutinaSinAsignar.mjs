@@ -2,7 +2,9 @@
 // alumno hasta ese momento. Datos ficticios, sin red (servidor en memoria de la demo QA, que usa las funciones reales de lib/).
 import assert from "node:assert/strict";
 import { cleanRutinaWriteBody, esRutinaSinAsignar, selectCurrentRoutine, getAssignmentRoutineParts, buildRutinaInsertBody } from "../lib/routineStore.js";
-import { actualizarSinDesasignar, entrenadorIdsSinAsignar, filtrarRutinasSinAsignar, ENTRENADOR_LEGADO } from "../lib/rutinaSinAsignar.js";
+import { actualizarSinDesasignar, entrenadorIdsSinAsignar, filtrarRutinasSinAsignar, ENTRENADOR_LEGADO, conDuenoDelBorrador, sinCambiarDueno, esErrorSinSesion, ERROR_SIN_SESION } from "../lib/rutinaSinAsignar.js";
+import { readFileSync } from "node:fs";
+import { crearServidorPersistente, vistaAlumno, UID_COACH_DEMO, ALUMNA_PRINCIPAL } from "../components/demo/rutinasSinAsignarDemoData.js";
 import { loadCoachRutinas, loadRutinasSinAsignar } from "../lib/coachDataLoaders.js";
 import { withInitialSemanaActiva } from "../lib/rutinaOperationalState.js";
 import { crearServidorRutinasDemo, rutinaLocalSinAlumno, filaARutinaLocal, MODOS } from "../components/demo/qaPr194DemoData.js";
@@ -94,7 +96,7 @@ await test("ciclo completo: crear sin alumno -> recargar -> reabrir -> editar ->
   assert.equal(selectCurrentRoutine(srv.filas(), "demo-a1").id, "demo-r1", "rutina vigente intacta");
   assert.equal(selectCurrentRoutine(srv.filas(), "demo-a1").datos.semana_activa, 2, "semana del alumno intacta");
   // 2) Recargar: vuelve desde el servidor (no del navegador).
-  const recargadas = await loadRutinasSinAsignar({ sb: srv.sb, entrenadorId: UID });
+  const recargadas = await loadRutinasSinAsignar({ sb: srv.sb, entrenadorId: "coach-demo" });
   assert.deepEqual(recargadas.map((r) => r.id), [draftId]);
   const reabierta = filaARutinaLocal(recargadas[0]);
   assert.deepEqual(reabierta.days, local.days, "toda la programación se conserva (semanas, series, cargas, pausas, notas)");
@@ -147,6 +149,79 @@ await test("fallos de red / nulo / vacío al guardar sin alumno: no se informa �
   srv.setModo(MODOS.NULO); assert.equal(await srv.sb.createRutina(p), null);
   srv.setModo(MODOS.VACIO); assert.deepEqual(await srv.sb.createRutina(p), []);
   assert.equal(srv.filas().length, 1);
+});
+
+
+// ---- Dueño de los borradores: uid del entrenador autenticado al crear; al editar se conserva el que tiene la fila ----
+const esUuid = (u) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(u);
+const cuerpoBorrador = () => withInitialSemanaActiva(cleanRutinaWriteBody(payloadSinAlumno({ name: "B", days: [{ label: "D1" }] })));
+
+await test("conDuenoDelBorrador: un borrador nuevo se guarda con el uid de la sesión, nunca con el valor compartido", async () => {
+  const b = await conDuenoDelBorrador(cuerpoBorrador(), async () => UID, esUuid);
+  assert.equal(b.entrenador_id, UID);
+  assert.equal(b.alumno_id, null); assert.equal(b.es_plantilla, false);
+});
+
+await test("conDuenoDelBorrador: sin sesión válida lanza SIN_SESION y no devuelve cuerpo (el borrador no se guarda)", async () => {
+  for (const obtener of [async () => null, async () => "", async () => { throw new Error("auth caída"); }, async () => ENTRENADOR_LEGADO, async () => "no-es-uuid"]) {
+    await assert.rejects(conDuenoDelBorrador(cuerpoBorrador(), obtener, esUuid), (e) => esErrorSinSesion(e) && e.code === ERROR_SIN_SESION);
+  }
+});
+
+await test("conDuenoDelBorrador: rutinas asignadas y plantillas no cambian (ni se consulta la sesión)", async () => {
+  let llamadas = 0; const obtener = async () => { llamadas++; return UID; };
+  const asignada = withInitialSemanaActiva(cleanRutinaWriteBody({ nombre: "A", alumno_id: "a1", entrenador_id: ENTRENADOR_LEGADO, datos: {} }));
+  const plantilla = cleanRutinaWriteBody({ nombre: "P", alumno_id: null, es_plantilla: true, entrenador_id: ENTRENADOR_LEGADO, datos: {} });
+  assert.deepEqual(await conDuenoDelBorrador(asignada, obtener, esUuid), asignada);
+  assert.deepEqual(await conDuenoDelBorrador(plantilla, obtener, esUuid), plantilla);
+  assert.equal(llamadas, 0);
+});
+
+await test("sinCambiarDueno: editar un borrador no envía entrenador_id; asignadas y plantillas se envían como antes", async () => {
+  const ed = sinCambiarDueno(cleanRutinaWriteBody(payloadSinAlumno({ name: "B", days: [] })));
+  assert.equal("entrenador_id" in ed, false); assert.equal(ed.alumno_id, null);
+  const asignada = cleanRutinaWriteBody({ nombre: "A", alumno_id: "a1", entrenador_id: ENTRENADOR_LEGADO, datos: {} });
+  assert.deepEqual(sinCambiarDueno(asignada), asignada);
+  const plantilla = cleanRutinaWriteBody({ nombre: "P", alumno_id: null, es_plantilla: true, entrenador_id: ENTRENADOR_LEGADO, datos: {} });
+  assert.deepEqual(sinCambiarDueno(plantilla), plantilla);
+});
+
+await test("servidor de la demo: el borrador nuevo es de la cuenta, editarlo conserva el dueño, los legados siguen legados y asignar llega en Semana 1", async () => {
+  let guardado = null;
+  const srv = crearServidorPersistente({ leer: () => guardado, escribir: (v) => { guardado = v; } });
+  const creado = (await srv.sb.createRutina(payloadSinAlumno({ name: "Nuevo", days: [{ label: "D1" }] })))[0];
+  assert.equal(creado.entrenador_id, UID_COACH_DEMO);
+  await srv.sb.updateRutina(creado.id, payloadSinAlumno({ name: "Nuevo v2", days: [{ label: "D1" }] }));
+  const tras = srv.filas().find((f) => f.id === creado.id);
+  assert.equal(tras.entrenador_id, UID_COACH_DEMO, "editar con la app (que envía el valor legado) no le cambia el dueño"); assert.equal(tras.nombre, "Nuevo v2");
+  // Borrador antiguo compartido: se sigue leyendo y editar no lo pasa a la cuenta (sin migraciones automáticas).
+  const viejo = JSON.parse(guardado); viejo.filas.push({ id: "viejo-1", nombre: "Viejo", alumno_id: null, entrenador_id: ENTRENADOR_LEGADO, es_plantilla: false, created_at: "2026-10-01T00:00:00.000Z", datos: { days: [] } });
+  guardado = JSON.stringify(viejo);
+  const srv2 = crearServidorPersistente({ leer: () => guardado, escribir: (v) => { guardado = v; } });
+  const lista = await loadRutinasSinAsignar({ sb: srv2.sb, entrenadorId: UID_COACH_DEMO });
+  assert.deepEqual(lista.map((r) => r.id).sort(), [creado.id, "viejo-1"].sort());
+  await srv2.sb.updateRutina("viejo-1", payloadSinAlumno({ name: "Viejo v2", days: [] }));
+  assert.equal(srv2.filas().find((f) => f.id === "viejo-1").entrenador_id, ENTRENADOR_LEGADO);
+  // Asignar (mismo payload que RoutineCard): la alumna conserva su bloque hasta entonces y después recibe el nuevo en Semana 1.
+  assert.equal(vistaAlumno(srv2.filas(), ALUMNA_PRINCIPAL.id).semana, 3);
+  const asig = (await srv2.sb.createRutina({ nombre: "Nuevo v2", alumno_id: ALUMNA_PRINCIPAL.id, datos: { days: [{ label: "D1" }], alumno: "Lucía", note: "" }, entrenador_id: ENTRENADOR_LEGADO, es_plantilla: false, sin_asignar: false }))[0];
+  const v = vistaAlumno(srv2.filas(), ALUMNA_PRINCIPAL.id);
+  assert.equal(v.rutinaId, asig.id); assert.equal(v.semana, 1);
+  assert.equal(srv2.filas().find((f) => f.id === creado.id).alumno_id, null, "el borrador sigue sin asignar");
+});
+
+await test("App.jsx y la UI: createRutina pone el uid de la sesión, updateRutina conserva el dueño y ambos botones avisan si falta sesión", async () => {
+  const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
+  const crear = app.slice(app.indexOf("  createRutina: async (data) => {"), app.indexOf("  updateRutina: async (id, data, options) => {"));
+  assert.match(crear, /const body = withInitialSemanaActiva\(cleanRutinaWriteBody\(data\)\);\s*\n[^\n]*\n\s*const fila = await conDuenoDelBorrador\(body,/);
+  assert.match(crear, /insert\(\[fila\]\)/);
+  assert.match(crear, /getActiveSupabaseSession\(\)/); assert.match(crear, /isValidUuid\)/);
+  const editar = app.slice(app.indexOf("  updateRutina: async (id, data, options) => {"), app.indexOf("  updateRutinaSemanaActiva:"));
+  assert.match(editar, /const body = sinCambiarDueno\(cleanRutinaWriteBody\(data\)\)/);
+  for (const f of ["../components/routines/RoutineCard.jsx", "../components/RutinaView.jsx"]) {
+    const src = readFileSync(new URL(f, import.meta.url), "utf8");
+    assert.match(src, /esErrorSinSesion\(e\)/, f); assert.match(src, /Volvé a iniciar sesión para guardar la rutina\./, f);
+  }
 });
 
 console.log("# test-rutinaSinAsignar: " + n + " pruebas OK");

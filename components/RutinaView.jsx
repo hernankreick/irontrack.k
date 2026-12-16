@@ -2,6 +2,7 @@ import React, { useState, useRef, useLayoutEffect, useEffect, useMemo, useCallba
 import { EditExerciseModal } from './EditExerciseModal.jsx';
 import { emptyDays } from '../lib/routineTemplates.js';
 import { rutinaGuardada } from '../lib/routineStore.js';
+import { esErrorSinSesion } from '../lib/rutinaSinAsignar.js';
 import { sanitizeExerciseSnapshotForWrite, sanitizeRoutineDaysForWrite } from '../lib/exerciseResolve.js';
 import { coachType as T, coachSpace as S } from './coachUiScale.js';
 import { irontrackMsg as M } from '../lib/irontrackMsg.js';
@@ -230,7 +231,7 @@ export function RutinaView(props) {
         results.push({ id: r.id, name: r.name, ok: true });
       } catch (e) {
         console.error('[RutinaView] handleSaveAll', r.id, r.name, e);
-        results.push({ id: r.id, name: r.name, ok: false, reason: (e && e.message) || String(e) });
+        results.push({ id: r.id, name: r.name, ok: false, sinSesion: esErrorSinSesion(e), reason: (e && e.message) || String(e) });
       }
     }
 
@@ -239,6 +240,18 @@ export function RutinaView(props) {
       setHasUnsaved(false);
       setGuardadoGlobal((n) => n + 1);
       toast2(M(lang, 'Cambios guardados ✓', 'Changes saved ✓', 'Alterações salvas ✓'));
+      return;
+    }
+    // Sin sesión válida no se guardó ningún borrador nuevo: aviso claro (lo demás que se haya guardado queda guardado).
+    if (failed.some((f) => f.sinSesion)) {
+      toast2(
+        M(
+          lang,
+          'Tu sesión no es válida. Volvé a iniciar sesión para guardar la rutina.',
+          'Your session is not valid. Sign in again to save the routine.',
+          'Sua sessão não é válida. Entre novamente para salvar a rotina.'
+        )
+      );
       return;
     }
     if (failed.length === results.length) {
