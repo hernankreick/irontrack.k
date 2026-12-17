@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IronTrack · videotutorial del alumno</title>
-<meta name="claude:search" content="Entrega del videotutorial vertical de una app de entrenamiento: video final narrado con voz femenina, subtítulos, créditos de la voz, aviso sobre el video de YouTube de la escena 5 e informe de errores corregidos.">
+<meta name="claude:search" content="Videotutorial definitivo y aprobado de una app de entrenamiento: video vertical narrado, subtítulos, créditos y licencias.">
 <style>
 /* VOICE: entrega de estudio, sobria y precisa
    IDEA: el pliego de entrega de una productora: el corte, su guion y su control de calidad
@@ -38,54 +38,35 @@ ol li{margin-bottom:6px}pre{background:var(--card);border:1px solid var(--line);
 pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
 
-.mus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
-.mu{margin:0}.mu figcaption{margin-top:10px;display:grid;gap:6px}.mu .phone{border-radius:26px;padding:6px}.mu video{border-radius:20px}
-code{font-size:.9em}
+code{font-size:.9em}.sha{word-break:break-all}
 </style></head><body>
 <section class="band top">
   <div class="phone"><video controls playsinline preload="metadata" poster="poster.jpg" src="IronTrack-tutorial-alumno.mp4"></video></div>
   <div>
-    <h1>Videotutorial del alumno · <span>versión final</span></h1>
-    <p>Video final narrado con la <b>voz B</b> que elegiste, subtítulos grabados y los recuadros corregidos. Listo para compartir por WhatsApp.</p>
-    <div class="kv"><div><b>1:51.8</b><span>duración</span></div><div><b>1080×1920</b><span>vertical, 30 fps, H.264 + AAC</span></div><div><b>17,1 MB</b><span>iPhone y WhatsApp</span></div><div><b>−16 LUFS</b><span>volumen normalizado</span></div></div>
+    <h1>Videotutorial del alumno · <span>versión definitiva aprobada</span></h1>
+    <p>Versión v5, aprobada por el dueño. Los subtítulos ya están grabados en la imagen. Listo para compartir por WhatsApp.</p>
+    <div class="kv"><div><b>1:56.6</b><span>duración</span></div><div><b>1080×1920</b><span>vertical, 30 fps, H.264 + AAC</span></div><div><b>18,4 MB</b><span>iPhone y WhatsApp</span></div><div><b>−16,7 LUFS</b><span>volumen normalizado</span></div></div>
     <div class="btns"><button data-f="IronTrack-tutorial-alumno.mp4">Guardar el video</button><button class="sec" data-f="IronTrack-tutorial-alumno.srt">Guardar subtítulos (.srt)</button></div>
     <div id="msg" role="status"></div>
-    <nav class="scroll"><a href="#voces">Voz y créditos</a><a href="#escena5">Escena 5</a><a href="#errores">Errores corregidos</a></nav>
+    <nav class="scroll"><a href="#creditos">Créditos y licencias</a><a href="#registro">Registro de aprobación</a></nav>
   </div>
 </section>
-<section class="band" id="voces"><h2>Voz y créditos</h2>
-<p>Voz B: Chatterbox Multilingual v3 (Resemble AI, licencia MIT), con el timbre de una hablante argentina del corpus SLR61 de Google (CC BY-SA 4.0). Ritmo de 156 a 169 palabras por minuto según la escena. Cada frase se eligió entre 3 y 8 tomas con transcripción automática.</p>
-<div class="aviso"><b>Atribución obligatoria.</b> La placa de cierre ya incluye el crédito. Si publicás el video, agregá también en la descripción:<br><i>«Voz sintética: Chatterbox (Resemble AI, MIT). Timbre de referencia: Google, “Crowdsourced high-quality Argentinian Spanish speech data set” (SLR61), CC BY-SA 4.0.»</i><br>Es posible (no seguro) que esa licencia pida compartir el video con la misma licencia. El audio lleva además una marca de agua inaudible que lo identifica como voz sintética.<br><b>Límite de la verificación:</b> la transcripción no distingue con seguridad «tocá» de «toca». Revisá de oído el voseo en «Entrá» (paso 1) y en «tocá Finalizar entrenamiento» (paso 10).</div>
-</section>
-<section class="band" id="escena5"><h2>Escena 5: video real de YouTube</h2>
-<div class="aviso"><p>La «Sentadilla con barra» de la app apunta a <code>youtube.com/watch?v=bEv6CCg2BC8</code>. <b>No lo incorporé, y tampoco lo reemplacé por otro recurso</b>, por dos razones:</p>
+<section class="band" id="creditos"><h2>Créditos y licencias</h2>
+<p>La placa de cierre del video ya incluye ambos créditos. Si lo publicás, repetilos en la descripción:</p>
 <ul>
-<li><b>Técnica:</b> este entorno bloquea YouTube y sus servidores de video, así que no pude abrirlo ni comprobar que muestre ese ejercicio.</li>
-<li><b>Derechos:</b> no pude ver su licencia. Grabarlo dentro de un video que se comparte requiere que el canal sea tuyo, permiso del autor o licencia Creative Commons BY.</li>
+<li><b>Voz sintética:</b> Qwen3-TTS (Alibaba Cloud), licencia Apache 2.0. La voz se generó por descripción de texto; no se clonó ninguna voz real y no hay obligación de compartir el video bajo otra licencia.</li>
+<li><b>Video de la sentadilla:</b> «Squat - exercise demonstration video», FitnessScape, CC BY 3.0, Wikimedia Commons. Permite uso comercial con atribución. La miniatura del resumen es un fotograma del mismo video.</li>
+<li><b>Interfaz y datos:</b> app real de IronTrack con datos ficticios (alumna «Martina Demo»).</li>
 </ul>
-<p>Mientras tanto, la escena muestra el botón ▶ real resaltado, sin la figura animada. Si confirmás los derechos y habilitás esos sitios en la configuración del entorno, grabo el toque en ▶, la apertura del reproductor y el ejercicio.</p></div>
+<div class="aviso"><b>Limitación conocida de la voz:</b> «Entrá» y «marcá» salen sin el acento final del voseo. Se aprobó así.</div>
 </section>
-<section class="band" id="errores"><h2>Errores encontrados y corregidos</h2>
-<p class="mut">Revisión cuadro a cuadro (2 por segundo) de la versión anterior y de la corregida. Los recuadros se dibujan sobre el elemento real de la app y lo siguen en cada cuadro. Si el elemento desaparece, el recuadro se oculta. Los toques caen en el centro del elemento tocado.</p>
-<table class="stack"><thead><tr><th>Momento</th><th>Error</th><th>Corrección</th></tr></thead><tbody>
-<tr><td class="tm">0:07–0:10</td><td>Pantalla de acceso chica y poco legible</td><td>La tarjeta de acceso entra en primer plano desde el inicio (campos, botón y aviso legibles)</td></tr>
-<tr><td class="tm">0:11–0:12</td><td>«Ver rutina completa» chico y sin resaltar</td><td>La cámara va a la hoja «Hoy toca» y se resalta «Ver rutina completa» antes del toque</td></tr>
-<tr><td class="tm">0:24, 0:43–0:45</td><td>El recuadro de «4×8 60kg 1m30s» ocupaba toda la fila (espacio vacío)</td><td>El recuadro se ajusta al contenido visible del elemento (texto y controles), calculado en el DOM</td></tr>
-<tr><td class="tm">0:21</td><td>El recuadro de la fila del ejercicio abarcaba también la nota</td><td>Recuadro solo sobre «Sentadilla con barra» y «4×8 60kg 1m30s»</td></tr>
-<tr><td class="tm">0:36–0:37</td><td>Botón ▶ y nombre cortados en el borde</td><td>Encuadre de la fila completa del ejercicio con margen</td></tr>
-<tr><td class="tm">0:41, 1:04</td><td>El punto de toque quedaba sobre la pantalla siguiente</td><td>El indicador se borra en el mismo cuadro en que el elemento tocado desaparece o se mueve</td></tr>
-<tr><td class="tm">1:07</td><td>Recuadro vacío cuando se iba el aviso «Serie guardada»</td><td>El recuadro sigue al aviso real y se oculta con él</td></tr>
-<tr><td class="tm">Al registrar</td><td>Recuadro un instante sobre el botón ya tapado por el descanso</td><td>El recuadro se quita antes del toque</td></tr>
-<tr><td class="tm">Inicio de cada escena</td><td>Alejamiento a pantalla entera y vuelta a acercar (parpadeo de zoom)</td><td>Cada escena arranca con la cámara donde terminó la anterior</td></tr>
-<tr><td class="tm">1:26</td><td>Resumen a mitad de la transición</td><td>La cámara espera a que el resumen termine de aparecer; se resalta el bloque de métricas</td></tr>
-<tr><td class="tm">1:33–1:35</td><td>Recuadro sobre el encabezado (vacío): la tarjeta buscada no existía después de finalizar</td><td>Se resaltan «Plan de la semana · 3 días · 2 completados» y el Día 2 con su tilde</td></tr>
-<tr><td class="tm">Escena 11</td><td>La voz decía «última marca y récord», que no se veía en pantalla</td><td>Texto nuevo: «El día queda completo, y el plan de la semana suma tu avance.»</td></tr>
-<tr><td class="tm">1:46–1:49</td><td>Recuadro sobre «Imprimir rutina»</td><td>Se eliminó: solo se resalta «Descargar PDF»</td></tr>
-<tr><td class="tm">0:53–0:54, 1:46–1:50</td><td>Tiempos muertos</td><td>Escenas 11 y 12 más cortas; cada escena termina al terminar su narración (+0,6 s)</td></tr>
-<tr><td class="tm">1:51–1:55</td><td>Chat chico e ilegible</td><td>Primer plano del panel apenas se abre, del campo mientras se escribe y del mensaje enviado</td></tr>
-<tr><td class="tm">Fin del aviso «Serie guardada»</td><td>El recuadro quedaba vacío mientras el aviso se desvanecía</td><td>El recuadro tiene en cuenta la opacidad heredada y se va con el aviso</td></tr>
-<tr><td class="tm">Escenas 9 y 10</td><td>Rótulo «» Acelerado» chico</td><td>Píldora grande centrada «Tiempo acelerado» con el símbolo de avance rápido dibujado (sin emoji)</td></tr>
-</tbody></table></section>
+<section class="band" id="registro"><h2>Registro de aprobación</h2>
+<ul>
+<li><b>Versión aprobada:</b> v5, aprobada por el dueño en la conversación.</li>
+<li><b>Formato:</b> H.264 High, 1080×1920, 30 fps, yuv420p; AAC LC 48 kHz estéreo; 116,6 s.</li>
+<li><b>SHA-256 del MP4:</b> <code class="sha">2cd7e151fdd205e825165055d818fc2e2e74c44d47e34c7844ff9c976c2456a2</code></li>
+<li><b>Código y recursos:</b> rama <code>claude/inspiring-edison-u6gq9h</code>, carpeta <code>video-tutorial/entregables/final</code>. No se modificó la app, Supabase, main ni producción.</li>
+</ul></section>
 <script>{
 const msg=document.getElementById('msg');const say=(t)=>{msg.textContent=t};
 let dl=null;const ready=(async()=>{try{dl=window.claude?await window.claude.use('downloads'):null}catch(_){dl=null}})();
