@@ -12,6 +12,8 @@
 // application/pdf si el navegador la ofrece), sin pestañas ni .html; «Imprimir rutina» abre una pestaña, sin descarga del .html ni aviso de bloqueo.
 // Además (demo/rutinas-sin-asignar.html, Rutinas real, servidor ficticio persistente): crear sin alumno, guardar, RECARGAR, reabrir, editar,
 // «Listo» en el selector y «Asignar» visible; la alumna conserva su rutina y su semana hasta asignar y después recibe la nueva en Semana 1.
+// Además («Dictar rutina», demo/rutinas-sin-asignar.html, Nueva rutina real): el texto se ESCRIBE en el campo (NO es el micrófono del iPhone); caso base
+// 7 series / 38 reps / 2.530 kg / 13 min, pausa del press a 2 min (10 min), cambiar el texto pide revisar, crear sin asignar, guardar, RECARGAR, dos días.
 // Además (demo/descanso-proximo.html, WorkoutScreen real): el «Próximo:» del descanso indica la serie que sigue durante un día completo, y el
 // descanso se cierra solo a 0:00 con «¡Pausa lista!» (también al volver de segundo plano y tras la última serie), como en la app.
 import fs from "node:fs";
@@ -922,6 +924,135 @@ async function main() {
         if (!flow.almacenamientoAislado) console.log("detalle sin-asignar almacenamiento:", JSON.stringify(claves));
         await tocarBoton("[data-qa-sa2-reiniciar]"); await wait(400);
         flow.reiniciar = (await alumna()) === "Bloque actual de Lucía / Semana 3";
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+      Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
+      ok(!overflow, id + ": overflow horizontal");
+      ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
+      const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
+      ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
+      resultados.push({ id, flow, externos: [...new Set(externos)], errores });
+      await ctx.close();
+    }
+  }
+
+  // ── «Dictar rutina» (demo/rutinas-sin-asignar.html: Nueva rutina REAL + servidor ficticio persistente) ──
+  // El texto se ESCRIBE en el campo (fill): NO es el micrófono del teclado del iPhone, que solo se prueba en un dispositivo físico.
+  // Caso base (7 series, 38 reps, 2.530 kg, 13 min) -> pausa del press a 2 min (10 min; lo demás igual) -> cambiar el texto pide revisar de nuevo ->
+  // crear en el editor sin asignar -> «Guardar sin asignar» -> RECARGAR -> las dosis vuelven. Luego dos días, rango, carga omitida, pausa sin
+  // unidad, nombre ambiguo y un ejercicio personalizado, con las correcciones hechas desde la interfaz.
+  for (const colorScheme of ["dark", "light"]) {
+    for (const width of o.widths) {
+      const id = o.browser + ":" + colorScheme + "@" + width + ":dictar-rutina";
+      const completo = width === 390;
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: esChromium, hasTouch: true, deviceScaleFactor: 2, colorScheme });
+      const externos = [];
+      await ctx.route("**/*", (route) => {
+        const u = new URL(route.request().url());
+        if (u.hostname === "127.0.0.1" && String(u.port) === String(port)) return route.continue();
+        externos.push(route.request().method() + " " + u.hostname);
+        return route.abort();
+      });
+      const page = await ctx.newPage();
+      const errores = [];
+      page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
+      const wait = (ms) => page.waitForTimeout(ms);
+      const shot = (n) => page.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + "_" + n + ".png"), fullPage: false });
+      const toque = async (loc) => { await loc.scrollIntoViewIfNeeded(); if (esChromium) await loc.tap(); else await loc.click(); };
+      const URLD = "http://127.0.0.1:" + port + "/demo/rutinas-sin-asignar.html";
+      const totales = () => page.evaluate(() => [...document.querySelectorAll("[data-dictado-dia]")].map((d) => Object.fromEntries([...d.querySelectorAll("[data-dictado-total]")].map((e) => [e.getAttribute("data-dictado-total"), e.textContent.trim()]))));
+      const crearHabilitado = () => page.locator("[data-dictado-crear]").isEnabled();
+      const abrirDictado = async (nombre, texto) => {
+        await toque(page.getByRole("button", { name: "Nueva rutina" }).first()); await wait(350);
+        await toque(page.locator("[data-dictar-rutina]")); await wait(250);
+        await page.locator('[role="dialog"] input').first().fill(nombre);
+        await page.locator("[data-dictado-texto]").fill(texto);
+        await toque(page.locator("[data-dictado-revisar]")); await wait(350);
+      };
+      const filasSrv = () => page.evaluate(() => [...document.querySelectorAll("[data-qa-sa2-fila]")].map((li) => ({ alumno: li.getAttribute("data-alumno"), txt: li.textContent })));
+      const lineasTarjeta = () => page.evaluate(() => [...document.querySelectorAll(".it-routine-card-wrap")].map((c) => c.innerText.replace(/\n+/g, " | ")));
+      const flow = {};
+      await page.goto(URLD, { waitUntil: "load" }); await wait(700);
+      if (completo) {
+        const BASE = "Día uno. Sentadilla con barra, tres series de seis con sesenta kilos, descanso dos minutos. Press de banca, cuatro series de cinco con setenta y dos coma cinco kilos, descanso tres minutos.";
+        await abrirDictado("Rutina dictada", BASE);
+        let t = await totales();
+        flow.baseTotales = t.length === 1 && t[0].series === "7" && t[0].reps === "38" && t[0].volumen === "2.530 kg" && t[0].descanso === "13 min";
+        if (!flow.baseTotales) console.log("detalle dictar base:", JSON.stringify(t));
+        flow.baseSinPendientes = (await page.locator('[data-dictado-item][data-estado="revisar"]').count()) === 0 && (await crearHabilitado());
+        flow.avisoDescanso = /requiere conocer los tiempos de trabajo/.test(await page.locator("[data-dictado-resumen]").first().innerText());
+        await shot("01_revision");
+        // Solo la pausa del press de banca a 2 min.
+        await page.locator("[data-dictado-item]").nth(1).locator("[data-dictado-pausa]").fill("2"); await wait(150);
+        t = await totales();
+        flow.pausaPressBaja = t[0].descanso === "10 min" && t[0].series === "7" && t[0].reps === "38" && t[0].volumen === "2.530 kg";
+        if (!flow.pausaPressBaja) console.log("detalle dictar pausa:", JSON.stringify(t));
+        // Cambiar el texto después de revisar: pide volver a revisar y bloquea Crear.
+        await page.locator("[data-dictado-texto]").fill(BASE + " "); await wait(150);
+        flow.textoCambiadoPideRevisar = (await page.locator("[data-dictado-desactualizada]").count()) === 1 && !(await crearHabilitado());
+        await toque(page.locator("[data-dictado-revisar]")); await wait(300);
+        flow.revisarDeNuevoHabilita = (await page.locator("[data-dictado-desactualizada]").count()) === 0 && (await crearHabilitado());
+        // La nueva revisión parte de lo dictado (pausa de 3 min); se vuelve a corregir y se crea.
+        flow.revisarReemplazaCorrecciones = (await totales())[0].descanso === "13 min";
+        await page.locator("[data-dictado-item]").nth(1).locator("[data-dictado-pausa]").fill("2"); await wait(150);
+        await toque(page.locator("[data-dictado-crear]")); await wait(600);
+        const tarj = await lineasTarjeta();
+        flow.creaEnElEditor = tarj.length === 1 && /Rutina dictada/.test(tarj[0]) && /Sin asignar/.test(tarj[0]) && /Sentadilla con barra \| 3×6 · 60 kg · 120 s/.test(tarj[0]) && /Press de banca \| 4×5 · 72\.5 kg · 120 s/.test(tarj[0]);
+        if (!flow.creaEnElEditor) console.log("detalle dictar crear:", JSON.stringify(tarj));
+        flow.noAbreAsignacion = (await page.locator('[role="dialog"]').count()) === 0 && (await filasSrv()).every((f) => !/Rutina dictada/.test(f.txt));
+        await shot("02_creada");
+        // Guardar sin asignar -> recargar -> vuelve con sus dosis.
+        await toque(page.locator("[data-it-routine-save]").filter({ hasText: /^Guardar sin asignar$/ })); await wait(800);
+        let f = await filasSrv();
+        flow.guardaSinAsignar = f.some((x) => x.alumno === "" && /Rutina dictada/.test(x.txt) && /sq 3x6@60, bp 4x5@72\.5/.test(x.txt));
+        await page.reload({ waitUntil: "load" }); await wait(800);
+        await toque(page.locator(".it-routine-header-btn").first()); await wait(400);
+        const trasRecarga = await lineasTarjeta();
+        flow.vuelveTrasRecargar = trasRecarga.length === 1 && /Rutina dictada/.test(trasRecarga[0]) && /Sin asignar/.test(trasRecarga[0]) && /Sentadilla con barra \| 3×6 · 60 kg · 120 s/.test(trasRecarga[0]) && /Press de banca \| 4×5 · 72\.5 kg · 120 s/.test(trasRecarga[0]);
+        if (!flow.vuelveTrasRecargar) console.log("detalle dictar recarga:", JSON.stringify(trasRecarga));
+        flow.sigueSinAsignar = (await filasSrv()).filter((x) => x.alumno !== "" && /Rutina dictada/.test(x.txt)).length === 0;
+        await shot("03_tras_recargar");
+
+        // Segundo caso: dos días, rango, carga omitida, pausa sin unidad, nombre ambiguo y un ejercicio personalizado.
+        const SEG = "Día uno. Sentadilla, tres series de ocho con cuarenta kilos, descanso dos minutos. Press de banca, tres series de ocho a diez, descanso 90. Día dos. Sentadilla zercher, tres series de ocho con cuarenta kilos, descanso un minuto y treinta segundos.";
+        await abrirDictado("Dos días", SEG);
+        const dias = await page.locator("[data-dictado-dia]").count();
+        flow.dosDias = dias === 2;
+        flow.ambiguoMarcado = /es ambiguo/.test(await page.locator("[data-dictado-item]").nth(0).locator("[data-dictado-problemas]").innerText()) && !(await crearHabilitado());
+        flow.pausaSinUnidadMarcada = /no tiene unidad/.test(await page.locator("[data-dictado-item]").nth(1).locator("[data-dictado-problemas]").innerText());
+        flow.cargaOmitidaSinIndicar = (await page.locator("[data-dictado-item]").nth(1).locator("[data-dictado-kg]").inputValue()) === "" && (await page.locator("[data-dictado-item]").nth(1).locator("[data-dictado-kg]").getAttribute("placeholder")) === "Sin indicar";
+        flow.rangoConservado = (await page.locator("[data-dictado-item]").nth(1).locator("[data-dictado-reps]").inputValue()) === "8-10";
+        flow.personalizadoReconocido = (await page.locator("[data-dictado-item]").nth(2).locator("[data-dictado-ejercicio]").inputValue()) === "custom_demo_zercher" && (await page.locator("[data-dictado-item]").nth(2).getAttribute("data-estado")) === "listo";
+        await shot("04_correcciones");
+        await page.locator("[data-dictado-item]").nth(0).locator("[data-dictado-ejercicio]").selectOption("sq"); await wait(120);
+        await page.locator("[data-dictado-item]").nth(1).locator("[data-dictado-unidad]").selectOption("s"); await wait(120);
+        flow.corregidoHabilita = await crearHabilitado();
+        t = await totales();
+        flow.totalesDosDias = t.length === 2
+          && t[0].series === "6" && t[0].reps === "48 a 54" && t[0].volumen === "960 kg (parcial)" && t[0].descanso === "7 min"
+          && t[1].series === "3" && t[1].reps === "24" && t[1].volumen === "960 kg" && t[1].descanso === "3 min";
+        if (!flow.totalesDosDias) console.log("detalle dictar totales:", JSON.stringify(t));
+        flow.volumenParcialAvisado = /Volumen parcial/.test(await page.locator("[data-dictado-resumen]").first().innerText());
+        await toque(page.locator("[data-dictado-crear]")); await wait(700);
+        const dosDias = (await lineasTarjeta()).find((c) => /Dos días/.test(c)) || "";
+        flow.creaDosDias = /2 días · 3 ejercicios/.test(dosDias) && /Sentadilla con barra \| 3×8 · 40 kg · 120 s/.test(dosDias) && /Press de banca \| 3×8-10 · 90 s/.test(dosDias) && /Sentadilla zercher \| 3×8 · 40 kg · 90 s/.test(dosDias);
+        if (!flow.creaDosDias) console.log("detalle dictar dos dias:", JSON.stringify(dosDias));
+        await toque(page.locator("[data-it-routine-save]").filter({ hasText: /^Guardar sin asignar$/ }).last()); await wait(800);
+        await page.reload({ waitUntil: "load" }); await wait(800);
+        f = await filasSrv();
+        const dd = f.find((x) => /Dos días/.test(x.txt));
+        // En el servidor ficticio la carga omitida se ve como «-» y la de 0 kg sería «0».
+        flow.persisteDosDias = !!dd && dd.alumno === "" && /sq 3x8@40, bp 3x8-10@-/.test(dd.txt) && /custom_demo_zercher 3x8@40/.test(dd.txt);
+        if (!flow.persisteDosDias) console.log("detalle dictar persistencia:", JSON.stringify(dd));
+        flow.noSeAsignoNada = f.filter((x) => x.alumno !== "" && /Rutina dictada|Dos días/.test(x.txt)).length === 0;
+      }
+      // Overflow a todos los anchos con la revisión abierta (dos días, con avisos).
+      if (!completo) {
+        await abrirDictado("Ancho", "Día uno. Sentadilla, tres series de ocho con cuarenta kilos, descanso 90. Día dos. Press de banca, tres series de ocho a diez con sesenta kilos, descanso dos minutos.");
+        const medidas = await page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); const r = d.getBoundingClientRect(); const sobran = [...d.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > r.right + 1 && getComputedStyle(e).position !== "fixed").length; return { sobran, scroll: d.scrollWidth > d.clientWidth + 1 }; });
+        flow.sinDesbordeEnRevision = medidas.sobran === 0 && !medidas.scroll;
+        if (!flow.sinDesbordeEnRevision) console.log("detalle dictar desborde:", JSON.stringify(medidas));
+        await shot("05_ancho");
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
       Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
