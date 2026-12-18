@@ -958,16 +958,25 @@ async function main() {
       page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
       const wait = (ms) => page.waitForTimeout(ms);
       const shot = (n) => page.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + "_" + n + ".png"), fullPage: false });
-      const toque = async (loc) => { await loc.scrollIntoViewIfNeeded(); if (esChromium) await loc.tap(); else await loc.click(); };
+      // Mismo toque que el flujo «sin asignar»: elige el elemento visible y habilitado, lo lleva a la vista y toca (táctil en Chromium; clic en WebKit).
+      const tocar = async (pos) => { if (esChromium) await page.touchscreen.tap(pos.x, pos.y); else await page.mouse.click(pos.x, pos.y); };
+      const tocarBoton = async (sel, re) => {
+        const buscar = ([s, src]) => { const r = src ? new RegExp(src) : null; return [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0 && !e.disabled && (!r || r.test((e.innerText || e.textContent || "").trim()))); };
+        const hay = await page.evaluate(([s, src]) => { const r = src ? new RegExp(src) : null; const b = [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0 && !e.disabled && (!r || r.test((e.innerText || e.textContent || "").trim()))); if (!b) return false; b.scrollIntoView({ block: "center" }); return true; }, [sel, re ? re.source : null]);
+        if (!hay) throw new Error("No hay un elemento visible y habilitado para " + sel + (re ? " " + re : ""));
+        await wait(250);
+        const pos = await page.evaluate(([s, src]) => { const r = src ? new RegExp(src) : null; const b = [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0 && !e.disabled && (!r || r.test((e.innerText || e.textContent || "").trim()))); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, [sel, re ? re.source : null]);
+        await tocar(pos);
+      };
       const URLD = "http://127.0.0.1:" + port + "/demo/rutinas-sin-asignar.html";
       const totales = () => page.evaluate(() => [...document.querySelectorAll("[data-dictado-dia]")].map((d) => Object.fromEntries([...d.querySelectorAll("[data-dictado-total]")].map((e) => [e.getAttribute("data-dictado-total"), e.textContent.trim()]))));
       const crearHabilitado = () => page.locator("[data-dictado-crear]").isEnabled();
       const abrirDictado = async (nombre, texto) => {
-        await toque(page.getByRole("button", { name: "Nueva rutina" }).first()); await wait(350);
-        await toque(page.locator("[data-dictar-rutina]")); await wait(250);
+        await tocarBoton("button", /^Nueva rutina$/); await wait(350);
+        await tocarBoton("[data-dictar-rutina]"); await wait(250);
         await page.locator('[role="dialog"] input').first().fill(nombre);
         await page.locator("[data-dictado-texto]").fill(texto);
-        await toque(page.locator("[data-dictado-revisar]")); await wait(350);
+        await tocarBoton("[data-dictado-revisar]"); await wait(350);
       };
       const filasSrv = () => page.evaluate(() => [...document.querySelectorAll("[data-qa-sa2-fila]")].map((li) => ({ alumno: li.getAttribute("data-alumno"), txt: li.textContent })));
       const lineasTarjeta = () => page.evaluate(() => [...document.querySelectorAll(".it-routine-card-wrap")].map((c) => c.innerText.replace(/\n+/g, " | ")));
@@ -990,23 +999,23 @@ async function main() {
         // Cambiar el texto después de revisar: pide volver a revisar y bloquea Crear.
         await page.locator("[data-dictado-texto]").fill(BASE + " "); await wait(150);
         flow.textoCambiadoPideRevisar = (await page.locator("[data-dictado-desactualizada]").count()) === 1 && !(await crearHabilitado());
-        await toque(page.locator("[data-dictado-revisar]")); await wait(300);
+        await tocarBoton("[data-dictado-revisar]"); await wait(300);
         flow.revisarDeNuevoHabilita = (await page.locator("[data-dictado-desactualizada]").count()) === 0 && (await crearHabilitado());
         // La nueva revisión parte de lo dictado (pausa de 3 min); se vuelve a corregir y se crea.
         flow.revisarReemplazaCorrecciones = (await totales())[0].descanso === "13 min";
         await page.locator("[data-dictado-item]").nth(1).locator("[data-dictado-pausa]").fill("2"); await wait(150);
-        await toque(page.locator("[data-dictado-crear]")); await wait(600);
+        await tocarBoton("[data-dictado-crear]"); await wait(600);
         const tarj = await lineasTarjeta();
         flow.creaEnElEditor = tarj.length === 1 && /Rutina dictada/.test(tarj[0]) && /Sin asignar/.test(tarj[0]) && /Sentadilla con barra \| 3×6 · 60 kg · 120 s/.test(tarj[0]) && /Press de banca \| 4×5 · 72\.5 kg · 120 s/.test(tarj[0]);
         if (!flow.creaEnElEditor) console.log("detalle dictar crear:", JSON.stringify(tarj));
         flow.noAbreAsignacion = (await page.locator('[role="dialog"]').count()) === 0 && (await filasSrv()).every((f) => !/Rutina dictada/.test(f.txt));
         await shot("02_creada");
         // Guardar sin asignar -> recargar -> vuelve con sus dosis.
-        await toque(page.locator("[data-it-routine-save]").filter({ hasText: /^Guardar sin asignar$/ })); await wait(800);
+        await tocarBoton("[data-it-routine-save]", /^Guardar sin asignar$/); await wait(800);
         let f = await filasSrv();
         flow.guardaSinAsignar = f.some((x) => x.alumno === "" && /Rutina dictada/.test(x.txt) && /sq 3x6@60, bp 4x5@72\.5/.test(x.txt));
         await page.reload({ waitUntil: "load" }); await wait(800);
-        await toque(page.locator(".it-routine-header-btn").first()); await wait(400);
+        await tocarBoton(".it-routine-header-btn"); await wait(400);
         const trasRecarga = await lineasTarjeta();
         flow.vuelveTrasRecargar = trasRecarga.length === 1 && /Rutina dictada/.test(trasRecarga[0]) && /Sin asignar/.test(trasRecarga[0]) && /Sentadilla con barra \| 3×6 · 60 kg · 120 s/.test(trasRecarga[0]) && /Press de banca \| 4×5 · 72\.5 kg · 120 s/.test(trasRecarga[0]);
         if (!flow.vuelveTrasRecargar) console.log("detalle dictar recarga:", JSON.stringify(trasRecarga));
@@ -1033,11 +1042,11 @@ async function main() {
           && t[1].series === "3" && t[1].reps === "24" && t[1].volumen === "960 kg" && t[1].descanso === "3 min";
         if (!flow.totalesDosDias) console.log("detalle dictar totales:", JSON.stringify(t));
         flow.volumenParcialAvisado = /Volumen parcial/.test(await page.locator("[data-dictado-resumen]").first().innerText());
-        await toque(page.locator("[data-dictado-crear]")); await wait(700);
+        await tocarBoton("[data-dictado-crear]"); await wait(700);
         const dosDias = (await lineasTarjeta()).find((c) => /Dos días/.test(c)) || "";
         flow.creaDosDias = /2 días · 3 ejercicios/.test(dosDias) && /Sentadilla con barra \| 3×8 · 40 kg · 120 s/.test(dosDias) && /Press de banca \| 3×8-10 · 90 s/.test(dosDias) && /Sentadilla zercher \| 3×8 · 40 kg · 90 s/.test(dosDias);
         if (!flow.creaDosDias) console.log("detalle dictar dos dias:", JSON.stringify(dosDias));
-        await toque(page.locator("[data-it-routine-save]").filter({ hasText: /^Guardar sin asignar$/ }).last()); await wait(800);
+        await tocarBoton("[data-it-routine-save]", /^Guardar sin asignar$/); await wait(800);
         await page.reload({ waitUntil: "load" }); await wait(800);
         f = await filasSrv();
         const dd = f.find((x) => /Dos días/.test(x.txt));
