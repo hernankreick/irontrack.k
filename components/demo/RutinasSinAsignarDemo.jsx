@@ -7,7 +7,8 @@ import NewRoutineModal from '../routines/NewRoutineModal.jsx';
 import AddExerciseModal from '../modals/AddExerciseModal.jsx';
 import AppGlobalStyles from '../layout/AppGlobalStyles.jsx';
 import ToastBanner from '../ui/ToastBanner.jsx';
-import { EX } from '../../lib/exerciseStaticData.js';
+import { EX as EX_CATALOGO } from '../../lib/exerciseStaticData.js';
+import { EJEMPLO_DICTADO } from '../routines/dictado/DictarRutinaPanel.jsx';
 import { getAppThemeTokens } from '../../lib/appThemeTokens.js';
 import { loadRutinasSinAsignar } from '../../lib/coachDataLoaders.js';
 import { estadoAislamiento } from './qaPr194Aislamiento.js';
@@ -37,6 +38,15 @@ const TEMAS = {
   dark: { bgCard: '#111a26', bgSub: '#0D1520', border: '#243040', textMain: '#f4f4f5', textMuted: '#94A3B8' },
   light: { bgCard: '#ffffff', bgSub: '#F0F4F8', border: '#E2E8F0', textMain: '#0F1923', textMuted: '#475569' },
 };
+// Biblioteca de la demo = catálogo real + UN ejercicio personalizado ficticio, para comprobar que «Dictar rutina» también busca entre los personalizados (como allEx en App.jsx).
+const EJERCICIO_PERSONALIZADO_DEMO = { id: 'custom_demo_zercher', name: 'Sentadilla zercher', nameEn: 'Zercher Squat', pattern: 'rodilla', muscle: 'Cuadriceps', equip: 'Barra', isCustom: true };
+const EX = EX_CATALOGO.concat([EJERCICIO_PERSONALIZADO_DEMO]);
+const EJEMPLOS_DICTADO = [
+  ['Caso base', EJEMPLO_DICTADO],
+  ['Dos días, rango y carga omitida', 'Día uno. Sentadilla con barra, cuatro series de ocho a diez con sesenta kilos, descanso un minuto y treinta segundos. Press de banca, tres series de doce, descanso dos minutos. Día dos. Peso muerto, tres series de cinco con cien kilos, descanso tres minutos.'],
+  ['Pausa sin unidad y nombre ambiguo', 'Día uno. Sentadilla, tres series de ocho con cuarenta kilos, descanso dos minutos. Press de banca, tres series de ocho con cincuenta kilos, descanso 90.'],
+  ['Ejercicio personalizado', 'Día uno. Sentadilla zercher, tres series de ocho con cuarenta kilos, descanso dos minutos.'],
+];
 const nombreAlumno = (id) => { const a = ALUMNOS_DEMO.find((x) => x.id === id); return a ? a.nombre : 'ninguno'; };
 let uidN = 0;
 const uid = () => 'local-' + Date.now().toString(36) + '-' + (++uidN);
@@ -100,6 +110,24 @@ export default function RutinasSinAsignarDemo() {
           </ol>
         </section>
 
+        <section className="sa-card" aria-label="Probar Dictar rutina" id="dictar-rutina" data-qa-dictar-pasos>
+          <h2>Probar «Dictar rutina»</h2>
+          <ol>
+            <li>Tocá «Nueva rutina» y después «Dictar rutina». Poné un nombre.</li>
+            <li>Tocá el campo y dictá con el micrófono del teclado del iPhone, o pegá uno de los textos de abajo.</li>
+            <li>Tocá «Revisar». Corregí lo marcado y mirá los totales de cada día.</li>
+            <li>Tocá «Crear rutina»: queda en el editor, sin alumno.</li>
+            <li>En su tarjeta tocá «Guardar sin asignar», recargá Safari y comprobá que vuelve igual.</li>
+          </ol>
+          <p className="sa-muted">Textos de ejemplo (mantené apretado para seleccionar y copiar):</p>
+          {EJEMPLOS_DICTADO.map(([titulo, texto]) => (
+            <div key={titulo} style={{ margin: '8px 0' }}>
+              <b style={{ fontSize: 14 }}>{titulo}</b>
+              <div data-qa-dictar-ejemplo style={{ fontSize: 14, userSelect: 'all', WebkitUserSelect: 'all', overflowWrap: 'anywhere', color: 'var(--muted)' }}>{texto}</div>
+            </div>
+          ))}
+        </section>
+
         <section className="sa-card" aria-label="Vista de la alumna" id="vista-alumna" data-qa-sa2-alumna>
           <h2>Vista de Lucía (alumna ficticia)</h2>
           <p className="sa-muted">Lo que recibe su app: solo sus rutinas. Se actualiza solo.</p>
@@ -127,7 +155,7 @@ export default function RutinasSinAsignarDemo() {
         <NewRoutineModal
           newR={newR} setNewR={setNewR} es={true} msg={msg} lbl={tokens.lbl} inp={tokens.inp} btn={tokens.btn}
           textMuted={colores.textMuted} bgCard={colores.bgCard} bgSub={colores.bgSub} border={colores.border}
-          setRoutines={setRoutines} setAssignRoutineId={() => {}} uid={uid} toast2={toast2}
+          setRoutines={setRoutines} setAssignRoutineId={() => {}} uid={uid} toast2={toast2} allEx={EX}
         />
         <AddExerciseModal
           addExModal={addExModal} addExSearch={addExSearch} setAddExSearch={setAddExSearch} addExPat={addExPat} setAddExPat={setAddExPat}

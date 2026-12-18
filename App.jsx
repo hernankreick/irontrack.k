@@ -4502,6 +4502,7 @@ function GymApp() {
           setAssignRoutineId={setAssignRoutineId}
           uid={uid}
           toast2={toast2}
+          allEx={allEx}
         />
       )}
 
