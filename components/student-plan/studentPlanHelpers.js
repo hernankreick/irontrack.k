@@ -3,6 +3,7 @@ import { rowInCiclo } from '../../lib/rutinaCiclo.js';
 import { esPRNuevo } from '../../lib/metricas/pr.js';
 import { resolveRestSeconds } from '../../lib/restPause.js';
 import { firstNonEmptyString } from '../../lib/appPureHelpers.js';
+import { estimarSesion } from '../../lib/generadorRutina.js';
 
 /**
  * Helpers puros para la vista Plan (modo alumno): duración estimada, músculos, PRs pendientes.
@@ -33,12 +34,15 @@ export function getExerciseWeekNote(ex, weekIndex) {
 }
 
 /**
- * Estimación heurística de minutos totales (entrada en calor + principal + descansos entre series).
+ * Minutos de un día para TODAS las vistas (alumno, entrenador y PDF).
+ * Días de una rutina armada (`limiteMin` > 0, se guarda dentro de datos.days): el desglose de lib/generadorRutina.js, redondeado hacia arriba.
+ * El resto de las rutinas: la estimación heurística de siempre (entrada en calor + principal + descansos entre series).
  * @param {object} day - día de rutina con warmup / exercises
  * @param {number} currentWeek
  */
 export function estimateDayMinutes(day, currentWeek) {
   if (!day) return 0;
+  if (Number(day.limiteMin) > 0) return Math.max(1, estimarSesion(day, currentWeek).minutos);
   const wu = day.warmup || [];
   const main = day.exercises || [];
   let sec = 0;

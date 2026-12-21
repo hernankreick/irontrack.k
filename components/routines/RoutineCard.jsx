@@ -669,6 +669,8 @@ export function RoutineCard({
         var currentDays = Array.isArray(rr.days) ? rr.days : [];
         var nextNum = currentDays.length + 1;
         var dayName = M(lang, 'Día', 'Day', 'Dia') + ' ' + nextNum;
+        // Rutina armada: el dia nuevo hereda el limite, así se estima igual que los demás (también en la vista del alumno).
+        var armado = currentDays.find(function (dd) { return dd && dd.limiteMin; });
         return Object.assign({}, rr, {
           days: currentDays.concat([
             {
@@ -680,6 +682,7 @@ export function RoutineCard({
               exercises: [],
               notes: '',
               config: {},
+              ...(armado ? { limiteMin: armado.limiteMin } : {}),
             },
           ]),
         });

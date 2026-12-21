@@ -25,6 +25,8 @@ import { chromiumPath, resolvePlaywright } from "./lib.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..");
 const DEMO = "demo/qa-pr194.html";
+// Minutos y pausa de la rutina ANTERIOR de la alumna ficticia (sin marca de armada): no deben cambiar.
+const ANTERIOR_LUCIA = "31 · 31 / 150 s";
 
 function parseArgs(argv) {
   const o = { browser: "chromium", widths: [375, 390, 430, 768] };
@@ -925,7 +927,11 @@ async function main() {
       }
       // «Armar una rutina por vos»: el modal no desborda en ningun ancho; en 390 además se arma, se guarda, se recarga y se reabre.
       await tocarBoton('[data-qa="armar-rutina"]'); await wait(500);
-      for (const [i, v] of ["100", "6", "2"].entries()) await page.locator('[data-ref="sq"] input').nth(i).fill(v);
+      for (const [ex, ref] of [["sq", ["100", "6", "2"]], ["ohp", ["47,5", "8", "1"]]]) {
+        for (const [i, v] of ref.entries()) await page.locator('[data-ref="' + ex + '"] input').nth(i).fill(v);
+      }
+      const vistaLucia = () => page.evaluate(() => ["minutos", "pausa"].map((k) => (document.querySelector("[data-qa-sa2-" + k + "]") || {}).textContent).join(" / "));
+      const anterior = completo ? await vistaLucia() : "";
       const modal = await page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); const b = d.querySelector('[data-qa="crear-armada"]'); return { desborda: d.scrollWidth > d.clientWidth + 1, alto: b.getBoundingClientRect().height, texto: d.innerText }; });
       flow.armarModal = !modal.desborda && modal.alto >= 44 && /102,5 kg/.test(modal.texto) && /kg para completar/.test(modal.texto);
       await shot("06_armar_modal");
@@ -941,6 +947,35 @@ async function main() {
         await page.reload({ waitUntil: "load" }); await wait(800);
         await tocarBoton(".it-routine-header-btn"); await wait(500);
         flow.armarPersisteResumen = /Total 45/.test(await resumen());
+        // La rutina anterior de Lucía (sin marca de armada) sigue con el cálculo de siempre.
+        flow.anteriorMismoCalculo = anterior === ANTERIOR_LUCIA && (await vistaLucia()) === ANTERIOR_LUCIA;
+        // Pausa 240 y después 180 desde el editor, guardando y recargando cada vez. Además, kg «47,5» escrito a mano en otro ejercicio.
+        const editar = async (indice, campo, valor) => {
+          await page.evaluate((i) => { const b = [...document.querySelectorAll('button[aria-label="Más acciones del ejercicio"]')].filter((e) => e.getBoundingClientRect().width > 0)[i]; b.scrollIntoView({ block: "center" }); b.click(); }, indice); await wait(250);
+          await page.evaluate(() => { [...document.querySelectorAll("button")].find((e) => e.getBoundingClientRect().width > 0 && /^Editar$/.test((e.innerText || "").trim())).click(); }); await wait(300);
+          await page.locator('[role="dialog"] input').nth(campo).fill(valor);
+          await page.evaluate(() => { [...document.querySelectorAll('[role="dialog"] button')].find((e) => /^GUARDAR$/.test((e.innerText || "").trim())).click(); }); await wait(300);
+        };
+        const guardarYReabrir = async () => {
+          await tocarBoton("button", /^Guardar cambios$/); await wait(900);
+          await page.reload({ waitUntil: "load" }); await wait(800);
+          await tocarBoton(".it-routine-header-btn"); await wait(500);
+        };
+        await editar(0, 3, "240"); await guardarYReabrir();
+        flow.pausa240 = /61 min \/ 60/.test(await resumen());
+        await editar(0, 3, "180"); await editar(2, 2, "47,5"); await guardarYReabrir();
+        flow.pausa180 = /58 min \/ 60/.test(await resumen());
+        flow.carga47coma5 = (await filas()).some((x) => x.alumno === "" && /ohp 4x6@47\.5/.test(x.txt) && /row 3x8@47,5/.test(x.txt));
+        await tocarBoton('button[aria-haspopup="dialog"]'); await wait(350);
+        await page.evaluate(() => { [...document.querySelectorAll("label.it-routine-assign-row")].find((e) => /Lucía Ficticia/i.test(e.innerText)).querySelector("input").click(); }); await wait(250);
+        await tocarBoton("[data-it-assign-listo]"); await wait(600);
+        await tocarBoton("[data-it-routine-save]", /^Asignar$/); await wait(900);
+        const trasAsignar = await vistaLucia();
+        await page.reload({ waitUntil: "load" }); await wait(800);
+        // Mismos minutos que el panel del entrenador (58 / 54 / 48) y Semana 1 con 180 s.
+        flow.alumnaMismosMinutos = trasAsignar === "58 · 54 · 48 / 180 s" && (await vistaLucia()) === trasAsignar && /Semana 1$/.test(await alumna());
+        if (!flow.alumnaMismosMinutos || !flow.anteriorMismoCalculo) console.log("detalle armar:", anterior, "|", trasAsignar, "|", await vistaLucia());
+        await shot("08_asignada_vista_alumna");
         await tocarBoton("[data-qa-sa2-reiniciar]"); await wait(400);
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);

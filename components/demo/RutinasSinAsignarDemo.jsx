@@ -107,6 +107,8 @@ export default function RutinasSinAsignarDemo() {
             <dt>Rutina vigente</dt><dd data-qa-sa2-rutina>{lucia.rutina || 'Sin rutina'}</dd>
             <dt>Semana</dt><dd data-qa-sa2-semana>{lucia.semana == null ? '—' : 'Semana ' + lucia.semana}</dd>
             <dt>Días</dt><dd>{lucia.dias}</dd>
+            <dt>Minutos por día</dt><dd data-qa-sa2-minutos>{lucia.minutos.length ? lucia.minutos.join(' · ') : '—'}</dd>
+            <dt>Pausa 1.er ejercicio</dt><dd data-qa-sa2-pausa>{lucia.pausa == null ? '—' : lucia.pausa + ' s'}</dd>
             <dt>Rutinas que recibe</dt><dd data-qa-sa2-recibe>{lucia.filasQueRecibe}</dd>
           </dl>
         </section>

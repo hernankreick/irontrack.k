@@ -2,6 +2,8 @@
 import React from 'react';
 import { seriesPorPatron, estimarSesion, SUPUESTOS } from '../../lib/generadorRutina.js';
 import { PATS } from '../../lib/exerciseStaticData.js';
+import { getRoutineWeekCount } from '../../lib/routineWeeks.js';
+import { estimateDayMinutes } from '../student-plan/studentPlanHelpers.js';
 import { irontrackMsg as M } from '../../lib/irontrackMsg.js';
 
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
@@ -9,8 +11,22 @@ const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padSta
 export default function ResumenArmado({ days, lang, textMain, textMuted, border }) {
   const lista = Array.isArray(days) ? days : [];
   const vol = seriesPorPatron(lista, 0);
-  const sesiones = lista.map((d) => ({ d, t: estimarSesion(d, 0), limite: Number(d.limiteMin) || 0 }));
-  const excedidas = sesiones.filter((s) => s.limite && s.t.totalSeg > s.limite * 60);
+  // Los minutos salen de la misma funcion que usa la vista del alumno; si la progresion cambia alguna semana, se listan las que difieren.
+  const semanas = Math.max(1, getRoutineWeekCount({ days: lista }));
+  const sesiones = lista.map((d) => {
+    const t = estimarSesion(d, 0);
+    const limite = Number(d.limiteMin) || 0;
+    const min = estimateDayMinutes(d, 0);
+    const otras = [];
+    let peor = min;
+    for (let w = 1; w < semanas; w++) {
+      const m = estimateDayMinutes(d, w);
+      if (m !== min) otras.push({ semana: w + 1, min: m });
+      peor = Math.max(peor, m);
+    }
+    return { d, t, min, otras, limite, peor };
+  });
+  const excedidas = sesiones.filter((s) => s.limite && s.peor > s.limite);
   const patron = (p) => (PATS[p] ? (lang === 'en' ? PATS[p].labelEn : PATS[p].label) : M(lang, 'OTROS', 'OTHER', 'OUTROS'));
   const summary = { minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer', fontWeight: 700, fontSize: 14 };
   const td = { padding: '3px 6px 3px 0', textAlign: 'right', whiteSpace: 'nowrap' };
@@ -46,16 +62,22 @@ export default function ResumenArmado({ days, lang, textMain, textMuted, border 
         </div>
       )}
 
-      {sesiones.map(({ d, t, limite }, i) => {
-        const excede = limite && t.totalSeg > limite * 60;
+      {sesiones.map(({ d, t, min, otras, limite, peor }, i) => {
+        const excede = limite && peor > limite;
+        const pasaS1 = limite && t.totalSeg > limite * 60;
         return (
           <details key={i} data-qa="sesion" data-excede={excede ? '1' : '0'} style={{ borderTop: '1px solid ' + border }}>
             <summary style={summary}>
               <span style={{ flex: 1 }}>{d.label || 'Día ' + (i + 1)}</span>
               <span style={{ color: excede ? '#D97706' : textMain, marginLeft: 8, whiteSpace: 'nowrap' }}>
-                ≈ {t.minutos} min{limite ? ' / ' + limite : ''}{excede ? ' · +' + mmss(t.totalSeg - limite * 60) : ''}
+                ≈ {min} min{limite ? ' / ' + limite : ''}{pasaS1 ? ' · +' + mmss(t.totalSeg - limite * 60) : ''}
               </span>
             </summary>
+            {otras.length > 0 && (
+              <div data-qa="otras-semanas" style={{ color: textMuted, fontSize: 12, paddingBottom: 6 }}>
+                {otras.map((o) => M(lang, 'Semana ', 'Week ', 'Semana ') + o.semana + ': ' + o.min + ' min').join(' · ')}
+              </div>
+            )}
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, marginBottom: 6 }}>
               <thead>
                 <tr style={{ color: textMuted }}>
@@ -88,9 +110,9 @@ export default function ResumenArmado({ days, lang, textMain, textMuted, border 
 
       <div style={{ color: textMuted, fontSize: 12, borderTop: '1px solid ' + border, paddingTop: 8 }}>
         {M(lang,
-          'Supuestos: entrada en calor general ' + mmss(SUPUESTOS.calorGeneralSeg) + '; ' + SUPUESTOS.segPorRep + ' s por repetición; unilateral = dos lados + ' + SUPUESTOS.cambioDeLadoSeg + ' s; aproximaciones: ' + SUPUESTOS.aproxPrincipal + ' en sentadilla, banca, peso muerto y press, ' + SUPUESTOS.aproxSecundario + ' en otros compuestos (' + SUPUESTOS.aproxRepSeg + ' s + ' + SUPUESTOS.aproxPausaSeg + ' s de pausa cada una); ' + SUPUESTOS.transicionSeg + ' s entre ejercicios. Es una estimación de la semana 1. El «min» que ve el alumno usa otro cálculo.',
-          'Assumptions: general warm-up ' + mmss(SUPUESTOS.calorGeneralSeg) + '; ' + SUPUESTOS.segPorRep + ' s per rep; unilateral = both sides + ' + SUPUESTOS.cambioDeLadoSeg + ' s; ramp-up sets: ' + SUPUESTOS.aproxPrincipal + ' on squat, bench, deadlift and press, ' + SUPUESTOS.aproxSecundario + ' on other compounds (' + SUPUESTOS.aproxRepSeg + ' s + ' + SUPUESTOS.aproxPausaSeg + ' s rest each); ' + SUPUESTOS.transicionSeg + ' s between exercises. Week 1 estimate. The athlete’s “min” figure uses a different calculation.',
-          'Estimativa da semana 1.')}
+          'Supuestos: entrada en calor general ' + mmss(SUPUESTOS.calorGeneralSeg) + '; ' + SUPUESTOS.segPorRep + ' s por repetición; unilateral = dos lados + ' + SUPUESTOS.cambioDeLadoSeg + ' s; aproximaciones: ' + SUPUESTOS.aproxPrincipal + ' en sentadilla, banca, peso muerto y press, ' + SUPUESTOS.aproxSecundario + ' en otros compuestos (' + SUPUESTOS.aproxRepSeg + ' s + ' + SUPUESTOS.aproxPausaSeg + ' s de pausa cada una); ' + SUPUESTOS.transicionSeg + ' s entre ejercicios. El desglose es de la semana 1. El alumno ve estos mismos minutos.',
+          'Assumptions: general warm-up ' + mmss(SUPUESTOS.calorGeneralSeg) + '; ' + SUPUESTOS.segPorRep + ' s per rep; unilateral = both sides + ' + SUPUESTOS.cambioDeLadoSeg + ' s; ramp-up sets: ' + SUPUESTOS.aproxPrincipal + ' on squat, bench, deadlift and press, ' + SUPUESTOS.aproxSecundario + ' on other compounds (' + SUPUESTOS.aproxRepSeg + ' s + ' + SUPUESTOS.aproxPausaSeg + ' s rest each); ' + SUPUESTOS.transicionSeg + ' s between exercises. Breakdown is week 1. The athlete sees these same minutes.',
+          'Detalhe da semana 1. O aluno vê os mesmos minutos.')}
       </div>
     </section>
   );

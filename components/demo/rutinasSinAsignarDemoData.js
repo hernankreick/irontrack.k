@@ -3,6 +3,8 @@
 // applyContenidoRow (el espejo de la RPC it_rutina_guardar_contenido) para guardar, y la misma lectura de sin asignar (filtrarRutinasSinAsignar).
 // La «vista del alumno» usa lo que pide la app del alumno (sus filas por alumno_id) y selectCurrentRoutine (rutina vigente).
 // Puro y testeable en node (scripts/test-demoRutinasSinAsignar.mjs): el almacenamiento y el reloj se inyectan.
+import { estimateDayMinutes } from '../student-plan/studentPlanHelpers.js';
+import { resolveExerciseForWeek } from '../../lib/workoutSession.js';
 import { cleanRutinaWriteBody, selectCurrentRoutine } from '../../lib/routineStore.js';
 import { withInitialSemanaActiva, readSemanaActiva } from '../../lib/rutinaOperationalState.js';
 import { actualizarSinDesasignar, filtrarRutinasSinAsignar, conDuenoDelBorrador, sinCambiarDueno } from '../../lib/rutinaSinAsignar.js';
@@ -104,6 +106,17 @@ export function crearServidorPersistente(opts) {
 }
 
 /** Lo que ve la app del alumno: SOLO sus filas (consulta por alumno_id) y, de ellas, la rutina vigente. */
+// Minutos por dia y pausa del primer ejercicio en SU semana, con las mismas funciones que usa la app del alumno.
+function tiemposDe(rutina) {
+  const days = (rutina && rutina.datos && rutina.datos.days) || [];
+  const idx = rutina ? (readSemanaActiva(rutina.datos) || 1) - 1 : 0;
+  const primero = days[0] && days[0].exercises && days[0].exercises[0];
+  return {
+    minutos: days.map((d) => estimateDayMinutes(d, idx)),
+    pausa: primero ? resolveExerciseForWeek(primero, idx).pause : null,
+  };
+}
+
 export function vistaAlumno(filas, alumnoId) {
   const suyas = (filas || []).filter((f) => f && f.alumno_id != null && String(f.alumno_id) === String(alumnoId));
   const vigente = selectCurrentRoutine(suyas, alumnoId);
@@ -113,5 +126,6 @@ export function vistaAlumno(filas, alumnoId) {
     rutinaId: vigente ? vigente.id : null,
     semana: vigente ? readSemanaActiva(vigente.datos) || 1 : null,
     dias: vigente && Array.isArray(vigente.datos && vigente.datos.days) ? vigente.datos.days.length : 0,
+    ...tiemposDe(vigente),
   };
 }
