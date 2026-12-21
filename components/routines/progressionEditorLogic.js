@@ -57,8 +57,13 @@ export function ensureWeeks(weeks, count) {
 }
 
 // Lo que se guarda: exactamente `count` semanas (con el mismo respaldo de pausa que antes).
-export function weeksForSave(weeks, count, pause) {
-  return ensureWeeks(weeks, count).slice(0, count).map((w) => ({ ...w, pausa: w.pausa || pause }));
+// `prevPause` = pausa base ANTES de editar. Si ninguna semana tenia una pausa distinta de esa (es la copia que dejo un guardado anterior),
+// las semanas siguen a la pausa base nueva; sin esto, a partir de la segunda edicion la base cambiaba y el alumno seguia con la vieja.
+export function weeksForSave(weeks, count, pause, prevPause) {
+  const out = ensureWeeks(weeks, count).slice(0, count);
+  const prev = str(prevPause);
+  const copiadas = prev !== '' && out.every((w) => str(w.pausa) === '' || str(w.pausa) === prev);
+  return out.map((w) => ({ ...w, pausa: (copiadas ? '' : w.pausa) || pause }));
 }
 
 export function setWeekField(weeks, wi, field, value) {

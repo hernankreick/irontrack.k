@@ -103,7 +103,7 @@ export function EditExerciseModal({ exercise, onSave, onClose, darkMode = true }
       kg,
       pause,
       progresion,
-      weeks: weeksForSave(weeks, weekCount, pause),
+      weeks: weeksForSave(weeks, weekCount, pause, exercise?.pause),
     });
   };
 

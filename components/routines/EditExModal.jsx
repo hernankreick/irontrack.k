@@ -114,7 +114,7 @@ function EditExModal({editEx, btn, inp, es, onSave, onClose, PATS, darkMode, all
         />
 <div style={{display:"flex",gap:8,marginTop:8}}>
           <button className="hov" style={{...btn(),flex:1,padding:"8px"}} onClick={onClose}>CANCELAR</button>
-          <button className="hov" style={{...btn("#2563EB"),flex:2,padding:"8px",fontSize:18}} onClick={()=>onSave({...editEx.ex,sets,reps,kg,pause,weeks:weeksForSave(weeks,weekCount,pause),progresion})}>
+          <button className="hov" style={{...btn("#2563EB"),flex:2,padding:"8px",fontSize:18}} onClick={()=>onSave({...editEx.ex,sets,reps,kg,pause,weeks:weeksForSave(weeks,weekCount,pause,editEx.ex.pause),progresion})}>
             GUARDAR
           </button>
         </div>

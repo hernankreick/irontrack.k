@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScanLine, Plus, Search, ChevronDown } from 'lucide-react';
+import { ScanLine, Plus, Search, ChevronDown, Wand2 } from 'lucide-react';
 import { irontrackMsg as M } from '../../lib/irontrackMsg.js';
 import { RoutineFilters } from './RoutineFilters.jsx';
 import './routines-ui.css';
@@ -22,6 +22,7 @@ export function RoutinesTopSection({
   setSortOrder,
   onScan,
   onNewRoutine,
+  onArmarRutina,
 }) {
   return (
     <div className="it-routines-top-wrap">
@@ -121,6 +122,33 @@ export function RoutinesTopSection({
             <Plus size={18} strokeWidth={2.5} />
             {M(lang, 'Nueva rutina', 'New routine', 'Nova rotina')}
           </button>
+          {onArmarRutina ? (
+            <button
+              type="button"
+              className="it-routine-btn it-routine-btn--ghost hov"
+              onClick={onArmarRutina}
+              data-qa="armar-rutina"
+              style={{
+                padding: '10px 16px',
+                minHeight: 44,
+                background: 'transparent',
+                border: '1px solid #2563eb',
+                borderRadius: 10,
+                color: darkMode ? '#e2e8f0' : textMain,
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                width: '100%',
+              }}
+            >
+              <Wand2 size={17} strokeWidth={2} aria-hidden="true" />
+              {M(lang, 'Armar una rutina por vos', 'Build a routine for you', 'Montar uma rotina para você')}
+            </button>
+          ) : null}
         </div>
       </header>
 

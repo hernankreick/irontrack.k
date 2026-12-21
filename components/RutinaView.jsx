@@ -11,6 +11,7 @@ import { RoutineSkeleton } from './routines/RoutineSkeleton.jsx';
 import { UnsavedChangesBar } from './routines/UnsavedChangesBar.jsx';
 import { RoutineCard } from './routines/RoutineCard.jsx';
 import { RoutinesTopSection } from './routines/RoutinesTopSection.jsx';
+import ArmarRutinaModal from './routines/ArmarRutinaModal.jsx';
 import { DeleteConfirmModal } from './DeleteConfirmModal.jsx';
 import './routines/routines-ui.css';
 
@@ -48,6 +49,7 @@ export function RutinaView(props) {
   const [hasUnsaved, setHasUnsaved] = useState(false);
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
   const [editingExercise, setEditingExercise] = useState(null);
+  const [armarOpen, setArmarOpen] = useState(false);
   const contentRef = useRef(null);
   const baselineRef = useRef(null);
   const savingRef = useRef(false);
@@ -334,6 +336,19 @@ export function RutinaView(props) {
     closeEditModal();
   };
 
+  // Rutina armada: entra como borrador «sin guardar» (la barra permite guardar o descartar), igual que cualquier edicion.
+  const crearRutinaArmada = ({ name, days }) => {
+    const id = 'armada-' + Date.now().toString(36);
+    const clean = sanitizeRoutineDaysForWrite(days);
+    setRoutines((p) => p.concat({ id, name, days: clean, note: '', alumno: '', es_plantilla: false, collapsed: false, created: new Date().toLocaleDateString('es-AR') }));
+    setHasUnsaved(true);
+    setArmarOpen(false);
+    setRoutineSearchQuery('');
+    setRoutineSort('recientes');
+    if (setFiltroRut) setFiltroRut('todas');
+    toast2(M(lang, 'Rutina armada: revisala y guardá', 'Routine built: review it and save', 'Rotina montada: revise e salve'));
+  };
+
   const displayRoutines = useMemo(
     function () {
       var filtered = filterRoutinesByChip(routines, filtroRut || 'todas');
@@ -391,6 +406,7 @@ export function RutinaView(props) {
             sortOrder={routineSort}
             setSortOrder={setRoutineSort}
             onScan={() => setTab('scanner')}
+            onArmarRutina={() => setArmarOpen(true)}
             onNewRoutine={() =>
               setNewR({
                 templateId: 'blank',
@@ -489,6 +505,19 @@ export function RutinaView(props) {
           onClose={closeEditModal}
           onSave={handleModalSave}
           darkMode={darkMode}
+        />
+      )}
+
+      {armarOpen && (
+        <ArmarRutinaModal
+          lang={lang}
+          darkMode={darkMode}
+          border={border}
+          textMain={textMain}
+          textMuted={textMuted}
+          bgCard={bgCard}
+          onClose={() => setArmarOpen(false)}
+          onCrear={crearRutinaArmada}
         />
       )}
 

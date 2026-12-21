@@ -923,6 +923,26 @@ async function main() {
         await tocarBoton("[data-qa-sa2-reiniciar]"); await wait(400);
         flow.reiniciar = (await alumna()) === "Bloque actual de Lucía / Semana 3";
       }
+      // «Armar una rutina por vos»: el modal no desborda en ningun ancho; en 390 además se arma, se guarda, se recarga y se reabre.
+      await tocarBoton('[data-qa="armar-rutina"]'); await wait(500);
+      for (const [i, v] of ["100", "6", "2"].entries()) await page.locator('[data-ref="sq"] input').nth(i).fill(v);
+      const modal = await page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); const b = d.querySelector('[data-qa="crear-armada"]'); return { desborda: d.scrollWidth > d.clientWidth + 1, alto: b.getBoundingClientRect().height, texto: d.innerText }; });
+      flow.armarModal = !modal.desborda && modal.alto >= 44 && /102,5 kg/.test(modal.texto) && /kg para completar/.test(modal.texto);
+      await shot("06_armar_modal");
+      if (completo) {
+        await tocarBoton('[data-qa="crear-armada"]'); await wait(600);
+        const resumen = () => page.evaluate(() => (document.querySelector('[data-qa="resumen-armado"]') || {}).innerText || "");
+        const r1 = await resumen();
+        flow.armarResumen = /Total 45/.test(r1) && /58 min \/ 60/.test(r1) && !(await page.locator('[data-qa="excede"]').count());
+        flow.armarSinGuardarAun = !(await filas()).some((x) => /Full body ×3/.test(x.txt));
+        await shot("07_armada");
+        await tocarBoton("button", /^Guardar cambios$/); await wait(900);
+        flow.armarGuarda = (await filas()).some((x) => x.alumno === "" && /Full body ×3/.test(x.txt) && /sq 4x5@102\.5/.test(x.txt) && /dl 3x5@-/.test(x.txt));
+        await page.reload({ waitUntil: "load" }); await wait(800);
+        await tocarBoton(".it-routine-header-btn"); await wait(500);
+        flow.armarPersisteResumen = /Total 45/.test(await resumen());
+        await tocarBoton("[data-qa-sa2-reiniciar]"); await wait(400);
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
       Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
       ok(!overflow, id + ": overflow horizontal");

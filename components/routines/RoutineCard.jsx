@@ -13,6 +13,7 @@ import RoutineCardActionMenu from './RoutineCardActionMenu.jsx';
 import RoutineDeleteConfirmModals from './RoutineDeleteConfirmModals.jsx';
 import RoutineCardTitleMeta from './RoutineCardTitleMeta.jsx';
 import RoutineRestartModal from './RoutineRestartModal.jsx';
+import ResumenArmado from './ResumenArmado.jsx';
 import { textoErrorReinicio } from '../../lib/reinicioMensajes.js';
 import './routines-ui.css';
 
@@ -979,6 +980,9 @@ export function RoutineCard({
 
       {!collapsed && (
         <div style={{ paddingTop: 16 }}>
+          {Array.isArray(r.days) && r.days.some((d) => d && d.limiteMin) && (
+            <ResumenArmado days={r.days} lang={lang} textMain={textMain} textMuted={textMuted} border={border} />
+          )}
           {(Array.isArray(r.days) ? r.days : []).map((d, di) => {
             const enrichList = (list) =>
               (list || []).map((ex) => {
