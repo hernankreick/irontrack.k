@@ -13,6 +13,7 @@ import RoutineCardActionMenu from './RoutineCardActionMenu.jsx';
 import RoutineDeleteConfirmModals from './RoutineDeleteConfirmModals.jsx';
 import RoutineCardTitleMeta from './RoutineCardTitleMeta.jsx';
 import RoutineRestartModal from './RoutineRestartModal.jsx';
+import PropuestaPanel from './autorutina/PropuestaPanel.jsx';
 import { textoErrorReinicio } from '../../lib/reinicioMensajes.js';
 import './routines-ui.css';
 
@@ -979,6 +980,18 @@ export function RoutineCard({
 
       {!collapsed && (
         <div style={{ paddingTop: 16 }}>
+          {r.propuesta && (
+            <PropuestaPanel
+              propuesta={r.propuesta}
+              days={r.days}
+              allEx={allEx}
+              onPropuesta={(propuesta) => setRoutines((p) => p.map((rr) => (rr.id === r.id ? { ...rr, propuesta } : rr)))}
+              onDays={(days) => {
+                setRoutines((p) => p.map((rr) => (rr.id === r.id ? { ...rr, days } : rr)));
+                setHasUnsaved(true);
+              }}
+            />
+          )}
           {(Array.isArray(r.days) ? r.days : []).map((d, di) => {
             const enrichList = (list) =>
               (list || []).map((ex) => {

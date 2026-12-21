@@ -1,6 +1,8 @@
 import React from 'react';
 import useDialogA11y from '../modals/useDialogA11y.js';
 import { ROUTINE_TEMPLATES, instantiateTemplate, emptyDays, getTemplateById } from '../../lib/routineTemplates.js';
+import AutoRutinaForm from './autorutina/AutoRutinaForm.jsx';
+import { AUTO_ID, NOMBRE_AUTO, crearPropuesta, generarSemana } from './autorutina/autoRutina.js';
 
 export default function NewRoutineModal({newR, setNewR, es, msg, lbl, inp, btn, textMuted, bgCard, bgSub, border, setRoutines, setAssignRoutineId, uid, toast2}) {
   const dialogRef = React.useRef(null);
@@ -45,7 +47,19 @@ export default function NewRoutineModal({newR, setNewR, es, msg, lbl, inp, btn, 
                   </button>
                 );
               })}
+              {es&&(
+                <button type="button" className="hov" data-qa-auto style={{...btn(newR.templateId===AUTO_ID?"#22C55E":undefined),padding:"10px 14px",minHeight:44,fontSize:14,fontWeight:700,borderRadius:12}} onClick={()=>setNewR(p=>({...p,templateId:AUTO_ID,name:NOMBRE_AUTO,numDays:3,days:generarSemana(p.auto&&p.auto.referencias)}))}>
+                  Armar una rutina por vos
+                </button>
+              )}
             </div>
+            {newR.templateId===AUTO_ID&&(
+              <AutoRutinaForm
+                auto={newR.auto}
+                onChange={auto=>setNewR(p=>({...p,auto}))}
+                lbl={lbl} inp={inp} textMuted={textMuted} bgSub={bgSub} border={border}
+              />
+            )}
             <div style={{marginBottom:10}}><span style={lbl}>{msg("NOMBRE", "NAME")}</span><input style={inp} value={newR.name} onChange={e=>setNewR(p=>({...p,name:e.target.value}))} placeholder={msg("Ej: PPL Juan", "E.g: John PPL")}/></div>
             {newR.templateId==="blank"&&(
               <div style={{marginBottom:10}}>
@@ -59,7 +73,7 @@ export default function NewRoutineModal({newR, setNewR, es, msg, lbl, inp, btn, 
                 </div>
               </div>
             )}
-            {newR.templateId&&newR.templateId!=="blank"&&(
+            {newR.templateId&&newR.templateId!=="blank"&&newR.templateId!==AUTO_ID&&(
               <div style={{fontSize:13,color:textMuted,marginBottom:12,padding:"8px 10px",background:bgSub,borderRadius:10,border:"1px solid "+border}}>
                 {(function(){
                   var T=getTemplateById(newR.templateId);
@@ -106,6 +120,11 @@ export default function NewRoutineModal({newR, setNewR, es, msg, lbl, inp, btn, 
               <button type="button" className="hov" style={{...btn("#2563EB"),flex:2,padding:"10px",fontSize:17,fontWeight:800}} onClick={()=>{
                 if(!newR.name.trim()){toast2(msg("Pon un nombre", "Add a name"));return;}
                 var payload={name:newR.name,numDays:newR.numDays,days:newR.days,note:newR.note||"",alumno:newR.alumno||"",es_plantilla:!!newR.es_plantilla,collapsed:false};
+                if(newR.templateId===AUTO_ID){
+                  // Días armados con las referencias finales; se respetan los nombres de día editados en «más opciones».
+                  payload.propuesta=crearPropuesta(newR.auto);
+                  payload.days=generarSemana(payload.propuesta.referencias).map((d,i)=>({...d,label:(newR.days[i]&&newR.days[i].label)||d.label}));
+                }
                 var newId=uid();
                 setRoutines(p=>[...p,{...payload,id:newId,created:new Date().toLocaleDateString("es-AR")}]);
                 if(!newR.es_plantilla) setAssignRoutineId(newId);

@@ -12,6 +12,7 @@
 // application/pdf si el navegador la ofrece), sin pestañas ni .html; «Imprimir rutina» abre una pestaña, sin descarga del .html ni aviso de bloqueo.
 // Además (demo/rutinas-sin-asignar.html, Rutinas real, servidor ficticio persistente): crear sin alumno, guardar, RECARGAR, reabrir, editar,
 // «Listo» en el selector y «Asignar» visible; la alumna conserva su rutina y su semana hasta asignar y después recibe la nueva en Semana 1.
+// Además (misma demo) «Armar una rutina por vos»: carga con y sin referencia, series por patrón, tiempos, exceso de 60 min y ajuste manual.
 // Además (demo/descanso-proximo.html, WorkoutScreen real): el «Próximo:» del descanso indica la serie que sigue durante un día completo, y el
 // descanso se cierra solo a 0:00 con «¡Pausa lista!» (también al volver de segundo plano y tras la última serie), como en la app.
 import fs from "node:fs";
@@ -926,6 +927,109 @@ async function main() {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
       Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
       ok(!overflow, id + ": overflow horizontal");
+      ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
+      const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
+      ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
+      resultados.push({ id, flow, externos: [...new Set(externos)], errores });
+      await ctx.close();
+    }
+  }
+
+  // ── «Armar una rutina por vos» (misma demo y editor real): con y sin referencia de carga, exceso de tiempo, ajuste y guardado ──
+  for (const colorScheme of ["dark", "light"]) {
+    for (const width of o.widths) {
+      const id = o.browser + ":" + colorScheme + "@" + width + ":auto-rutina";
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: esChromium, hasTouch: true, deviceScaleFactor: 2, colorScheme });
+      const externos = [];
+      await ctx.route("**/*", (route) => {
+        const u = new URL(route.request().url());
+        if (u.hostname === "127.0.0.1" && String(u.port) === String(port)) return route.continue();
+        externos.push(route.request().method() + " " + u.hostname);
+        return route.abort();
+      });
+      const page = await ctx.newPage();
+      const errores = [];
+      page.on("pageerror", (e) => errores.push(String(e).slice(0, 200)));
+      const wait = (ms) => page.waitForTimeout(ms);
+      const shot = (n) => page.screenshot({ path: path.join(o.out, id.replace(/[:@]/g, "_") + "_" + n + ".png") });
+      const tocar = async (loc) => { await loc.scrollIntoViewIfNeeded(); if (esChromium) await loc.tap(); else await loc.click(); await wait(250); };
+      const desborda = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1 || [...document.querySelectorAll('[role="dialog"],[data-qa-propuesta]')].some((e) => e.scrollWidth > e.clientWidth + 1));
+      const chicos = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height < 43.5; }).map((e) => e.outerHTML.slice(0, 80)), sel);
+      const texto = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.textContent).join(" | "), sel);
+      const card = page.locator(".it-routine-card-wrap");
+      const crear = async (refs) => {
+        await tocar(page.getByRole("button", { name: "Nueva rutina", exact: true }));
+        await tocar(page.locator("[data-qa-auto]"));
+        for (const [k, v] of Object.entries(refs)) await page.locator('[data-qa-ref="' + k + '"]').fill(v);
+      };
+      const confirmar = async () => { await tocar(page.getByRole("dialog").getByRole("button", { name: "CREAR", exact: true })); await wait(300); };
+      // Edita con el editor EXISTENTE (menú ⋮ > Editar) el ejercicio nEj del primer día.
+      const editar = async (nEj, etiqueta, valor) => {
+        await tocar(card.first().getByRole("button", { name: "Más acciones del ejercicio" }).nth(nEj));
+        await tocar(page.getByRole("button", { name: "Editar", exact: true }));
+        const campos = page.getByRole("dialog").locator("input");
+        await campos.nth({ Series: 0, Reps: 1, Kg: 2, Pausa: 3 }[etiqueta]).fill(valor);
+        await tocar(page.getByRole("dialog").getByRole("button", { name: "GUARDAR", exact: true }));
+      };
+      const flow = {};
+      let sinDesborde = true;
+      const revisarAncho = async () => { if (await desborda()) sinDesborde = false; };
+      await page.goto("http://127.0.0.1:" + port + "/demo/rutinas-sin-asignar.html", { waitUntil: "load" }); await wait(600);
+
+      // A) Con referencia en sentadilla; la de banca es inválida (12 reps) y se avisa.
+      await crear({ "sq-kg": "100", "sq-reps": "5", "sq-rir": "1", "bp-kg": "70", "bp-reps": "12" });
+      flow.referenciaInvalidaAvisa = /Referencia sin usar\. Las reps deben ser un entero de 1 a 10/.test(await texto('[role="dialog"]'));
+      await revisarAncho(); flow.formTactil = (await chicos("[data-qa-auto],[data-qa-auto-form] input")).length === 0;
+      await shot("01_formulario");
+      await confirmar();
+      await page.evaluate(() => document.querySelectorAll("[data-qa-propuesta] details").forEach((d) => { d.open = true; })); await wait(150);
+      const cargas = await texto("[data-qa-carga]");
+      flow.cargaConReferencia = /máximo estimado 120 kg → para 6 reps con RIR 2: 94,7 kg → 92,5 kg/.test(cargas) && /4×4-6 · 92\.5 kg · 180 s/.test(await card.first().innerText());
+      flow.bancaSinReferencia = /Press de banca · Full body A[^|]*kg a completar, guiarse por RIR 2/.test(cargas);
+      flow.volumen = (await texto('[data-qa-patron="empuje"]')).replace(/\s/g, "") === "EMPUJE5deaccesorios64616" && /51 series de trabajo/.test(await texto("[data-qa-propuesta]"));
+      flow.entraEn60 = (await texto("[data-qa-min]")) === "59 de 60 min | 57 de 60 min | 51 de 60 min" && (await page.locator("[data-qa-exceso]").count()) === 0;
+      flow.desglose = /5:00 \+ aproximaciones 13:20 \+ trabajo 8:24 \+ pausas 26:00 \+ transiciones 6:00 = 58:44/.test(await texto('[data-qa-dia="0"] [data-qa-suma]'));
+      flow.panelTactil = (await chicos("[data-qa-propuesta] summary,[data-qa-propuesta] input")).length === 0;
+      await revisarAncho();
+      for (const [sel, nom] of [['[data-qa-dia="0"]', "02_desglose"], ["[data-qa-volumen]", "03_volumen"], ["[data-qa-cargas]", "04_cargas"]]) { await page.locator(sel).evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(100); await shot(nom); }
+
+      // B) Edición con el editor actual antes de guardar: el kg a mano se respeta y 6 series de sentadilla pasan los 60 min, sin tocar pausas.
+      await editar(0, "Kg", "90");
+      flow.kgManual = /En la rutina: 90 kg, cargados a mano/.test(await texto('[data-qa-carga="0-sq"]'));
+      await editar(0, "Series", "6");
+      const dia0 = page.locator('[data-qa-dia="0"]');
+      flow.excesoVisible = (await dia0.getAttribute("data-qa-pasa")) === "1" && /66 de 60 min/.test(await dia0.innerText()) && /Se pasa 5:32 min\. Las pausas quedan como están/.test(await dia0.innerText());
+      flow.pausasIntactas = /6×4-6 · 90 kg · 180 s/.test(await card.first().innerText());
+      await revisarAncho(); flow.ajustesTactiles = (await chicos("[data-qa-ajuste]")).length === 0;
+      await dia0.locator("[data-qa-exceso]").evaluate((e) => e.scrollIntoView({ block: "center" })); await shot("05_exceso");
+      await tocar(page.locator('[data-qa-dia="0"] [data-qa-ajuste="quitar-tric"]'));
+      await tocar(page.locator('[data-qa-dia="0"] [data-qa-ajuste="serie-row"]'));
+      flow.ajusteVuelveAEntrar = (await dia0.getAttribute("data-qa-pasa")) === "0" && /59 de 60 min/.test(await dia0.innerText()) && /2×6-8 · 120 s/.test(await card.first().innerText());
+      if (!flow.ajusteVuelveAEntrar) console.log("detalle auto-rutina ajuste:", (await dia0.innerText()).slice(0, 300));
+      // El límite también es del entrenador: 45 min marca exceso sin cambiar la rutina.
+      const antesLim = await texto("[data-qa-suma]");
+      await page.locator('[data-qa-supuesto="limiteMin"]').fill("45");
+      flow.limiteEditable = (await page.locator('[data-qa-pasa="1"]').count()) === 3 && (await texto("[data-qa-suma]")) === antesLim;
+      await tocar(card.first().locator("[data-it-routine-save]")); await wait(600);
+      const fila = await texto("[data-qa-sa2-fila]");
+      flow.guarda = /sq 6x4-6@90, bp 4x4-6@-, row 2x6-8@-, hip 3x8-10@- \|/.test(fila);
+      if (!flow.guarda) console.log("detalle auto-rutina guardado:", fila);
+
+      // C) Mismo perfil sin ninguna referencia: todos los kg vacíos y RIR en la nota de la Semana 1 del editor.
+      await page.reload({ waitUntil: "load" }); await wait(600);
+      await tocar(page.locator("[data-qa-sa2-reiniciar]")); await wait(300);
+      await crear({}); await confirmar();
+      flow.sinReferenciaKgVacios = !/ kg ·/.test(await card.first().innerText()) && ((await texto("[data-qa-carga]")).match(/Sin referencia: kg a completar, guiarse por RIR 2/g) || []).length === 7;
+      await page.locator("[data-qa-cargas] summary").click(); await page.locator("[data-qa-cargas]").evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(150); await shot("06_sin_referencia");
+      await tocar(card.first().getByRole("button", { name: "Más acciones del ejercicio" }).first());
+      await tocar(page.getByRole("button", { name: "Editar", exact: true }));
+      // Angosto: la nota se abre tocando «SEM 1»; ancho: con el botón «Nota semana 1».
+      await tocar(page.getByRole("dialog").locator(".pw-dot").first());
+      flow.rirEditableEnElEditor = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] input')].some((e) => /^RIR 2/.test(e.value)));
+      await shot("07_editor_rir");
+
+      Object.entries(flow).forEach(([k, v]) => ok(v, id + ": flujo '" + k + "' no funciono"));
+      ok(sinDesborde, id + ": overflow horizontal");
       ok(errores.length === 0, id + ": errores de pagina " + JSON.stringify(errores));
       const noFuentes = externos.filter((x) => !/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(x));
       ok(noFuentes.length === 0, id + ": pedidos externos no permitidos: " + JSON.stringify(noFuentes));
