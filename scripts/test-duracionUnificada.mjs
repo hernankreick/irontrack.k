@@ -6,6 +6,8 @@ import { cloneRoutineDay } from "../lib/appPureHelpers.js";
 import { sanitizeRoutineDaysForWrite } from "../lib/exerciseResolve.js";
 import { resolveExerciseForWeek } from "../lib/workoutSession.js";
 import { estimateDayMinutes } from "../components/student-plan/studentPlanHelpers.js";
+import { buildRoutinePdfRows, estimateRoutineWeekMinutes } from "../lib/routinePdfExport.js";
+import { buildRoutinePdfBytes } from "../lib/routinePdfFile.js";
 import { weeksForSave, initWeeksFull, detectWeekCount } from "../components/routines/progressionEditorLogic.js";
 
 let n = 0;
@@ -45,6 +47,17 @@ t("rutinas anteriores (sin limiteMin): mismo calculo que antes", () => {
   const sin = days.map(({ limiteMin, ...d }) => d);
   assert.deepEqual(sin.map((d) => estimateDayMinutes(d, 0)), [66, 58, 51]);
   assert.equal(estimateDayMinutes({ warmup: [{ id: "x" }], exercises: [{ id: "bp", sets: "4", pause: 90 }] }, 0), 17);
+});
+
+t("PDF: cada dia armado lleva sus minutos (58/54/48) y el total semanal es 160; una rutina anterior no cambia", () => {
+  const r = { name: "x", days: alAlumno(recargar(days)) };
+  const titulos = (rutina) => buildRoutinePdfRows(rutina, { es: true, currentWeek: 0 }).filter((f) => f.type === "day").map((f) => f.label);
+  assert.deepEqual(titulos(r).map((l) => l.match(/~(\d+) min$/)?.[1]), ["58", "54", "48"]);
+  assert.equal(estimateRoutineWeekMinutes(r, 0), 160);
+  const texto = Buffer.from(buildRoutinePdfBytes(r, buildRoutinePdfRows(r, { es: true, currentWeek: 0 }), true, {})).toString("latin1");
+  for (const m of ["~58 min", "~54 min", "~48 min", "~160 min / semana"]) assert.ok(texto.includes(m), m);
+  const sin = { name: "x", days: r.days.map(({ limiteMin, ...d }) => d) };
+  assert.ok(titulos(sin).every((l) => !/min/.test(l)));
 });
 
 console.log("\n" + n + " pruebas OK");
