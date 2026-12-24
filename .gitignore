@@ -34,3 +34,6 @@ dist
 # Perfiles de navegador headless (cookies, Login Data, historial): NUNCA versionar.
 .chrome-headless/
 .chrome-*/
+
+# Skills del proyecto (se versionan)
+!.claude/skills/
