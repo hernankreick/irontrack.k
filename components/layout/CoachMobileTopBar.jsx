@@ -13,6 +13,7 @@ export default function CoachMobileTopBar({ tab, darkMode, msg, menuOpen, onOpen
     biblioteca: msg('Ejercicios', 'Exercises'),
     library: msg('Ejercicios', 'Exercises'),
     alumnos: msg('Alumnos', 'Athletes'),
+    cobros: msg('Cobros', 'Payments'),
     settings: msg('Configuración', 'Settings'),
     perfil: msg('Mi perfil', 'My profile'),
   };

@@ -19,13 +19,14 @@ export function nombreAlumno(alumno) {
 
 /**
  * Registra el pago de UN alumno. Devuelve { ok: true, ahora } o { ok: false, motivo: "rechazado" | "red" }; nunca lanza.
+ * `campos` (opcional): columnas de vencimiento que se guardan en la misma escritura (ver components/cobros/vencimientoPago.js).
  * `ahora` es el instante escrito (para reflejarlo en la lista solo cuando el guardado se confirmo).
  */
-export async function registrarPagoAlumno(sb, alumno, ahora) {
+export async function registrarPagoAlumno(sb, alumno, ahora, campos) {
   var instante = ahora instanceof Date ? ahora : new Date();
   var iso = instante.toISOString();
   try {
-    var respuesta = await sb.updateAlumno(alumno.id, { ultimo_pago_confirmado: iso });
+    var respuesta = await sb.updateAlumno(alumno.id, Object.assign({ ultimo_pago_confirmado: iso }, campos));
     if (!pagoGuardado(respuesta)) return { ok: false, motivo: "rechazado" };
     return { ok: true, ahora: iso };
   } catch (e) {

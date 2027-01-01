@@ -8,6 +8,7 @@ export default function StudentMainView({
   planScrollDiag,
   aliasData,
   ultimoPagoConfirmado,
+  pagoVenceEl,
   es,
   darkMode,
   toast2,
@@ -29,7 +30,7 @@ export default function StudentMainView({
 }) {
   return (
     <>
-      {tab==="plan"&&planScrollDiag.pagoAlumnoBanner&&aliasData?.alias&&<PagoAlumno aliasData={aliasData} ultimoPagoConfirmado={ultimoPagoConfirmado} es={es} darkMode={darkMode} toast2={toast2} msg={msg}/>}
+      {tab==="plan"&&planScrollDiag.pagoAlumnoBanner&&aliasData?.alias&&<PagoAlumno aliasData={aliasData} ultimoPagoConfirmado={ultimoPagoConfirmado} pagoVenceEl={pagoVenceEl} es={es} darkMode={darkMode} toast2={toast2} msg={msg}/>}
       {tab==="plan"&&planView}
       {tab==="library"&&(
         <div className="mx-auto w-full max-w-[32rem] pt-4">
