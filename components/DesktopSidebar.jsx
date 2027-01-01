@@ -13,6 +13,7 @@ import {
   PanelLeftOpen,
   Settings,
   Users,
+  CircleDollarSign,
 } from "lucide-react";
 import { desktopSidebarTheme } from "./coachThemePalette.js";
 import { coachInitialsFromFullName } from "./coachUiScale.js";
@@ -163,6 +164,7 @@ export default function DesktopSidebar({
         { id: "calendar", label: M(lang, "Calendario", "Calendar", "Calendario"), icon: CalendarDays },
         { id: "mensajes", label: M(lang, "Mensajes", "Messages", "Mensagens"), icon: MessageCircle },
         { id: "alumnos", label: M(lang, "Alumnos", "Athletes", "Alunos"), icon: Users },
+        { id: "cobros", label: M(lang, "Cobros", "Payments", "Cobranças"), icon: CircleDollarSign },
         { id: "routines", label: M(lang, "Rutinas", "Routines", "Rotinas"), icon: ClipboardList },
         { id: "biblioteca", label: M(lang, "Ejercicios", "Exercises", "Exercícios"), icon: Dumbbell },
         { id: "progress", label: M(lang, "Progreso", "Progress", "Progresso"), icon: BarChart3 },

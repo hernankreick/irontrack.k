@@ -1230,6 +1230,7 @@ function GymApp() {
   const [aliasModal, setAliasModal] = useState(false);
   const [aliasData, setAliasData] = useState(null);
   const [ultimoPagoConfirmado, setUltimoPagoConfirmado] = useState(null);
+  const [pagoVenceEl, setPagoVenceEl] = useState(null);
   const [isOnline, setIsOnline] = useState(()=>typeof navigator!=='undefined'?navigator.onLine:true);
   const [pendingSync, setPendingSync] = useState(()=>readVisiblePending());
   const [pagosEstado, setPagosEstado] = useState(()=>{
@@ -1746,6 +1747,7 @@ function GymApp() {
       setCargandoAlumno(true);
       // D76-02: sin setSesiones([]) (FIX B). El controlador vacia solo al cambiar de alumno y una lectura fallida no se aplica como "cero sesiones".
       sesionesCtl.cargar(sessionData.alumnoId);
+      setPagoVenceEl(null);
       setUltimoPagoConfirmado(null); // flush stale payment status from a previous student before fetching
       const safetyTimeout = setTimeout(() => {
         console.log('TIMEOUT fired at 1586');
@@ -1759,7 +1761,10 @@ function GymApp() {
           // FIX A: fetch rutinas and sesiones in parallel
           const [rutsRaw, alumnoRows, progresoRows] = await Promise.all([
             sb.getRutinas(sessionData.alumnoId),
-            sbFetch("alumnos?id=eq."+sessionData.alumnoId+"&select=ultimo_pago_confirmado"),
+            // Si la base todavia no tiene pago_vence_el, la primera lectura da null y se usa la de siempre.
+            sbFetch("alumnos?id=eq."+sessionData.alumnoId+"&select=ultimo_pago_confirmado,pago_vence_el").then(function (r) {
+              return r || sbFetch("alumnos?id=eq."+sessionData.alumnoId+"&select=ultimo_pago_confirmado");
+            }),
             // D7.5: historial completo (forzado: al iniciar sesion siempre se lee de nuevo); queda en cache para Progreso
             // Si no se puede leer, el login sigue igual que antes (rutina, semana, sesiones y pago se cargan; progreso vacio).
             sb.getHistorialProgreso(sessionData.alumnoId, { forzar: true }).then(function (h) {
@@ -1789,6 +1794,7 @@ function GymApp() {
             return merged;
           });
           setUltimoPagoConfirmado((alumnoRows && alumnoRows[0] && alumnoRows[0].ultimo_pago_confirmado) || null);
+          setPagoVenceEl((alumnoRows && alumnoRows[0] && alumnoRows[0].pago_vence_el) || null);
           const ruts = [selectCurrentRoutine(rutsRaw, sessionData.alumnoId)].filter(Boolean);
           if(ruts && ruts[0] && ruts[0].datos) {
             const rSB = ruts[0];
@@ -3791,6 +3797,7 @@ function GymApp() {
             planScrollDiag={planScrollDiag}
             aliasData={aliasData}
             ultimoPagoConfirmado={ultimoPagoConfirmado}
+            pagoVenceEl={pagoVenceEl}
             es={es}
             darkMode={darkMode}
             toast2={toast2}

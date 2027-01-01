@@ -1,16 +1,15 @@
 import React from 'react';
 import { Ic } from '../Ic.jsx';
+import { estadoCobro, ymdLocal } from '../cobros/vencimientoPago.js';
 import { getTheme } from '../../lib/uiHelpers.js';
 
-function pagoConfirmadoEsteMes(ultimoPagoConfirmado) {
-  if (!ultimoPagoConfirmado) return false;
-  const d = new Date(ultimoPagoConfirmado);
-  if (isNaN(d.getTime())) return false;
-  const now = new Date();
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+// Misma regla que la pantalla Cobros del entrenador: con el pago al dia no se muestra; reaparece el dia del vencimiento.
+function pagoAlDia(ultimoPagoConfirmado, pagoVenceEl) {
+  const dias = estadoCobro({ ultimo_pago_confirmado: ultimoPagoConfirmado, pago_vence_el: pagoVenceEl }, ymdLocal(new Date())).dias;
+  return dias != null && dias > 0;
 }
 
-function PagoAlumno({aliasData, ultimoPagoConfirmado, es, toast2, darkMode, msg}) {
+function PagoAlumno({aliasData, ultimoPagoConfirmado, pagoVenceEl, es, toast2, darkMode, msg}) {
   const {bg, bgCard, bgSub, border, textMain, textMuted} = getTheme(darkMode);
   const cerradoHoyKey = "it_pago_cerrado_" + new Date().toISOString().slice(0, 10);
   const [pagoVisible, setPagoVisible] = React.useState(() =>
@@ -18,7 +17,7 @@ function PagoAlumno({aliasData, ultimoPagoConfirmado, es, toast2, darkMode, msg}
   );
   const [copied, setCopied] = React.useState(false);
 
-  if (!pagoVisible || pagoConfirmadoEsteMes(ultimoPagoConfirmado)) return null;
+  if (!pagoVisible || pagoAlDia(ultimoPagoConfirmado, pagoVenceEl)) return null;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(aliasData.alias);

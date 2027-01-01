@@ -14,6 +14,7 @@ function useIsUnder768() {
 import CoachExercisesMain from './CoachExercisesMain.jsx';
 import CoachRoutinesMain from './CoachRoutinesMain.jsx';
 import CoachStudentsMain from './CoachStudentsMain.jsx';
+import CobrosSection from '../cobros/CobrosSection.jsx';
 import CoachCalendar from '../CoachCalendar.jsx';
 import CoachMobileDrawer from '../layout/CoachMobileDrawer.jsx';
 import CoachMobileTopBar from '../layout/CoachMobileTopBar.jsx';
@@ -84,6 +85,22 @@ export default function CoachSectionRenderer({
         // El relleno lateral (20 px; 24 px en >= 768) lo pone StudentsSection (.alu-pad), por eso aqui va en 0.
         <div className="alu-page" style={{ ...mobilePad, ...(isUnder768 && showMobileBar ? { paddingTop: 20 } : {}), paddingLeft: 0, paddingRight: 0, minHeight: "100dvh", boxSizing: "border-box", background: studentsProps?.darkMode ? "#0A0F1A" : "#F1F5F9" }}>
           <CoachStudentsMain {...studentsProps} />
+        </div>
+      )}
+
+      {tab === "cobros" && isCoach && (
+        <div style={{ ...mobilePad, ...(isUnder768 && showMobileBar ? { paddingTop: 20 } : {}), paddingLeft: 0, paddingRight: 0, minHeight: "100dvh", boxSizing: "border-box", background: studentsProps?.darkMode ? "#0A0F1A" : "#F1F5F9" }}>
+          <CobrosSection
+            alumnos={studentsProps?.alumnos}
+            alumnosStatus={studentsProps?.alumnosStatus}
+            cargarAlumnos={studentsProps?.cargarAlumnos}
+            setAlumnos={studentsProps?.setAlumnos}
+            getAlumnoCategoria={dashboardProps?.getAlumnoCategoria}
+            sb={studentsProps?.sb}
+            toast2={studentsProps?.toast2}
+            msg={studentsProps?.msg}
+            darkMode={studentsProps?.darkMode}
+          />
         </div>
       )}
 

@@ -293,9 +293,18 @@ export default function CoachMobileDrawer({
             PAGOS
           </div>
 
+          <DrawerNavItem active={activeTab === "cobros"} onClick={() => { onNavigate("cobros"); onClose(); }}>
+            <div style={{ width: 30, height: 30, borderRadius: 8, background: "rgba(34,197,94,.1)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <Ic name="dollar-sign" size={14} color="#22c55e" />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ color: activeTab === "cobros" ? (darkMode ? "#60A5FA" : "#1D4ED8") : (darkMode ? "#e2e8f0" : "#0F1923"), fontSize: 13, fontWeight: 600 }}>{msg("Cobros", "Payments")}</div>
+              <div style={{ color: darkMode ? "#94a3b8" : "#475569", fontSize: 11, marginTop: 1 }}>{msg("Quién pagó y quién falta", "Who paid and who hasn't")}</div>
+            </div>
+          </DrawerNavItem>
+
           {[
             { icon: "credit-card", label: msg("Facturación", "Billing"), sub: "Plan Pro · $29/mes" },
-            { icon: "dollar-sign", label: msg("Cobros", "Payments"), sub: msg("Gestionar cobros", "Manage payments") },
           ].map((item, i) => (
             <div
               key={i}

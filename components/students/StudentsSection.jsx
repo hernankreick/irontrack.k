@@ -10,6 +10,7 @@ import StudentOrphanSession from './StudentOrphanSession.jsx';
 import { modeloCumplimientoCiclo } from './cumplimientoCiclo.js';
 import { DeleteConfirmModal } from '../DeleteConfirmModal.jsx';
 import { registrarPagoAlumno, nombreAlumno } from './pagoAlumno.js';
+import { camposVencimiento, ymdLocal } from '../cobros/vencimientoPago.js';
 import ManualSessionValidationModal from './ManualSessionValidationModal.jsx';
 import StudentsSectionStates from './StudentsSectionStates.jsx';
 import useDialogA11y from '../modals/useDialogA11y.js';
@@ -60,7 +61,9 @@ export default function StudentsSection(props) {
     pagoEnCurso.current = true;
     const dest = pagoDialog;
     setPagoDialog({ id: dest.id, nombre: dest.nombre, busy: true, error: "" });
-    const res = await registrarPagoAlumno(sb, { id: dest.id }, new Date());
+    const ahoraPago = new Date();
+    const camposPago = camposVencimiento(alumnos.find(function (al) { return String(al.id) === String(dest.id); }), ymdLocal(ahoraPago));
+    const res = await registrarPagoAlumno(sb, { id: dest.id }, ahoraPago, camposPago);
     pagoEnCurso.current = false;
     if (!res.ok) {
       setPagoDialog({ id: dest.id, nombre: dest.nombre, busy: false, error: res.motivo === "red"
@@ -69,7 +72,7 @@ export default function StudentsSection(props) {
       return;
     }
     // Solo con el guardado confirmado: se refleja en la lista (por id, nunca en otra ficha) y se avisa nombrando al alumno.
-    setAlumnos(function (prev) { return prev.map(function (al) { return String(al.id) === String(dest.id) ? {...al, ultimo_pago_confirmado: res.ahora} : al; }); });
+    setAlumnos(function (prev) { return prev.map(function (al) { return String(al.id) === String(dest.id) ? {...al, ultimo_pago_confirmado: res.ahora, ...camposPago} : al; }); });
     setPagoDialog(null);
     toast2(t("Pago registrado ✓", "Payment registered ✓") + (dest.nombre ? " · " + dest.nombre : ""));
   };
